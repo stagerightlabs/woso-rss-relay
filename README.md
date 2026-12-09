@@ -5,6 +5,7 @@ A feed aggregator for Women's Soccer web content.
 There are a surprising number of websites in this space that do not offer RSS feeds; the goal of this project is to create those missing feeds and make them available to the public.
 
 ## Sources
+
 - [x] NWSL
 - [x] Gotham FC
 - [ ] U.S. Soccer
