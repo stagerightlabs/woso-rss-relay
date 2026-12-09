@@ -1152,16 +1152,16 @@
         },
         {
             "name": "honeybadger-io/honeybadger-php",
-            "version": "v2.26.0",
+            "version": "v2.26.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/honeybadger-io/honeybadger-php.git",
-                "reference": "24efc8b322d86bf5974c0d435059ed23d8356a18"
+                "reference": "8d82c3d57a4f439cd5c3e18361d6ce5ce35c5ee3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/honeybadger-io/honeybadger-php/zipball/24efc8b322d86bf5974c0d435059ed23d8356a18",
-                "reference": "24efc8b322d86bf5974c0d435059ed23d8356a18",
+                "url": "https://api.github.com/repos/honeybadger-io/honeybadger-php/zipball/8d82c3d57a4f439cd5c3e18361d6ce5ce35c5ee3",
+                "reference": "8d82c3d57a4f439cd5c3e18361d6ce5ce35c5ee3",
                 "shasum": ""
             },
             "require": {
@@ -1213,10 +1213,10 @@
             ],
             "support": {
                 "issues": "https://github.com/honeybadger-io/honeybadger-php/issues",
-                "source": "https://github.com/honeybadger-io/honeybadger-php/tree/v2.26.0"
+                "source": "https://github.com/honeybadger-io/honeybadger-php/tree/v2.26.1"
             },
-            "time": "2026-08-24T18:57:41+00:00",
-            "published-time": "2026-08-24T18:58:43+00:00"
+            "time": "2026-11-21T10:13:17+00:00",
+            "published-time": "2026-11-21T10:14:07+00:00"
         },
         {
             "name": "laravel/framework",
@@ -6607,16 +6607,16 @@
         },
         {
             "name": "filp/whoops",
-            "version": "2.19.1",
+            "version": "2.19.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/filp/whoops.git",
-                "reference": "2915c807d7af61d8fb5c31d90c57af91d30f29fc"
+                "reference": "288a6cf33ce1fc97118b5e04e8c9ab0b59d261fb"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/filp/whoops/zipball/2915c807d7af61d8fb5c31d90c57af91d30f29fc",
-                "reference": "2915c807d7af61d8fb5c31d90c57af91d30f29fc",
+                "url": "https://api.github.com/repos/filp/whoops/zipball/288a6cf33ce1fc97118b5e04e8c9ab0b59d261fb",
+                "reference": "288a6cf33ce1fc97118b5e04e8c9ab0b59d261fb",
                 "shasum": ""
             },
             "require": {
@@ -6666,7 +6666,7 @@
             ],
             "support": {
                 "issues": "https://github.com/filp/whoops/issues",
-                "source": "https://github.com/filp/whoops/tree/2.19.1"
+                "source": "https://github.com/filp/whoops/tree/2.19.4"
             },
             "funding": [
                 {
@@ -6674,8 +6674,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-02T12:00:00+00:00",
-            "published-time": "2026-11-02T01:04:38+00:00"
+            "time": "2026-12-04T01:02:35+00:00",
+            "published-time": "2026-12-04T01:15:19+00:00"
         },
         {
             "name": "hamcrest/hamcrest-php",
