@@ -2,7 +2,7 @@ name: Automated Tests
 
 on:
   pull_request:
-    branches: ["dev"]
+    branches: ["main"]
 
 jobs:
   phpunit-and-phpstan:
