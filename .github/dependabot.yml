@@ -1,0 +1,38 @@
+version: 2
+
+# Version updates arrive monthly, with minor and patch updates grouped into
+# one PR per ecosystem. Majors stay as individual PRs. Security updates are
+# enabled separately in the repo settings and are not delayed by this schedule.
+#
+# Docker base images and the Mailpit tag are deliberately not tracked: they
+# are pinned to match production and change by hand.
+
+updates:
+  - package-ecosystem: "composer"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 5
+    groups:
+      composer-minor-and-patch:
+        update-types: ["minor", "patch"]
+
+  # Covers pnpm: Dependabot detects it from pnpm-lock.yaml.
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-and-patch:
+        update-types: ["minor", "patch"]
+
+  # Keeps SHA pins (e.g. shivammathur/setup-php) pinned when bumping.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 5
+    groups:
+      actions-minor-and-patch:
+        update-types: ["minor", "patch"]
