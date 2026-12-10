@@ -6,6 +6,7 @@ namespace Tests\Relay\Parsing;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use PHPUnit\Framework\Attributes\Test;
 use Relay\Article;
 use Relay\Parsing\Tides;
@@ -24,8 +25,17 @@ class TidesTest extends TestCase
         $entries = $parser->entries($response);
 
         $this->assertCount(6, $entries);
-        $this->assertEquals('https://www.tidesfc.ca/news/halifax-tides-fc-signs-annika-leslie-defender', $entries->first()->url);
-        $this->assertEquals('halifax-tides-fc-signs-annika-leslie-defender', $entries->first()->key);
+        $this->assertEquals('https://www.tidesfc.ca/news/halifax-tides-fc-brings-back-17-players-for-2027-season', $entries->first()->url);
+        $this->assertEquals('halifax-tides-fc-brings-back-17-players-for-2027-season', $entries->first()->key);
+    }
+
+    #[Test]
+    public function it_logs_an_error_when_the_index_has_no_entries()
+    {
+        Log::shouldReceive('error')->once();
+        Http::fake(['*' => Http::response('<html><body></body></html>')]);
+
+        $this->assertCount(0, (new Tides())->entries(Http::get('example.com')));
     }
 
     #[Test]
@@ -38,19 +48,38 @@ class TidesTest extends TestCase
             'key' => 'this-is-a-key',
             'url' => 'http://example.com/path/to/article',
         ]);
-        $expected = <<<HTML
-        <p><img src="https://d2kqzfy3a9h1xl.cloudfront.net/nsl-prod/halifax/Annika-HEADER.jpg" alt="Halifax Tides FC Signs Annika Leslie Defender" /></p>\n
-        <p>A proud Haligonian, Annika joins us from West Virginia University, where she served as captain in her senior year and a standout on the backline. She began her career with Canada’s youth national teams at just 15, debuting at the 2018 CONCACAF Championship. Annika went on to earn a bronze medal at the 2022 CONCACAF U-20 Championship in the Dominican Republic, securing Canada’s qualification for the 2022 FIFA U-20 Women’s World Cup in Costa Rica. She also represented Canada at the U-20 World Cup that same year, further showcasing her ability to compete on the world stage.</p>
-        <p>As a defender, Annika has thrived in high-pressure environments. She is a Big 12 Champion and has earned numerous academic and athletic honors during her time at West Virginia University.</p>\n
-        HTML;
 
         $this->assertInstanceOf(Article::class, $article);
-        $this->assertEquals('Halifax Tides FC Signs Annika Leslie Defender', $article->title);
+        $this->assertEquals('Halifax Tides FC brings back 17 players for 2027 season', $article->title);
         $this->assertEquals('this-is-a-key', $article->key);
         $this->assertEquals('halifax-tides', $article->site);
-        $this->assertEquals($expected, $article->summary);
+        $this->assertEquals('<p><img src="https://assets.nsl.ca/nsl-prod/admin/Roster-Header_Web.jpg" alt="Halifax Tides FC brings back 17 players for 2027 season" /></p>
+
+<p>A familiar group returns as the Tides look to keep rising in their third season</p>
+<p>Halifax Tides FC has announced Wednesday that 17 players will return for the 2027 Northern Super League season.</p>
+', $article->summary);
         $this->assertEquals('Halifax Tides FC', $article->author);
         $this->assertEquals('http://example.com/path/to/article', $article->link);
-        $this->assertEquals('2025-03-19', $article->published_at->format('Y-m-d'));
+        $this->assertEquals('2026-12-02T00:00:00+00:00', $article->published_at->toIso8601String());
+    }
+
+    #[Test]
+    public function it_fails_loudly_when_the_article_has_no_date()
+    {
+        $html = '<html><body><div class="news-article"><h3>A title</h3><div class="rich-text"><p>Body</p></div></div></body></html>';
+        Http::fake(['*' => Http::response($html)]);
+
+        $this->expectExceptionMessage('Could not find publication date');
+        (new Tides())->article(Http::get('example.com'), ['key' => 'k', 'url' => 'u']);
+    }
+
+    #[Test]
+    public function it_fails_loudly_when_the_article_has_no_title()
+    {
+        $html = '<html><body><div class="news-article"><div class="text-tag">December 10, 2026</div><div class="rich-text"><p>Body</p></div></div></body></html>';
+        Http::fake(['*' => Http::response($html)]);
+
+        $this->expectExceptionMessage('Could not find article title');
+        (new Tides())->article(Http::get('example.com'), ['key' => 'k', 'url' => 'u']);
     }
 }

@@ -6,6 +6,7 @@ namespace Tests\Relay\Parsing;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use PHPUnit\Framework\Attributes\Test;
 use Relay\Article;
 use Relay\Parsing\Roses;
@@ -24,8 +25,17 @@ class RosesTest extends TestCase
         $entries = $parser->entries($response);
 
         $this->assertCount(6, $entries);
-        $this->assertEquals('https://en.rosesmtl.ca/news/three-new-players-join-the-squad-and-the-roses-name-co-captains', $entries->first()->url);
-        $this->assertEquals('three-new-players-join-the-squad-and-the-roses-name-co-captains', $entries->first()->key);
+        $this->assertEquals('https://en.rosesmtl.ca/news/the-roses-bring-back-anna-heilferty-for-the-2027-season', $entries->first()->url);
+        $this->assertEquals('the-roses-bring-back-anna-heilferty-for-the-2027-season', $entries->first()->key);
+    }
+
+    #[Test]
+    public function it_logs_an_error_when_the_index_has_no_entries()
+    {
+        Log::shouldReceive('error')->once();
+        Http::fake(['*' => Http::response('<html><body></body></html>')]);
+
+        $this->assertCount(0, (new Roses())->entries(Http::get('example.com')));
     }
 
     #[Test]
@@ -38,19 +48,38 @@ class RosesTest extends TestCase
             'key' => 'this-is-a-key',
             'url' => 'http://example.com/path/to/article',
         ]);
-        $expected = <<<HTML
-        <p><img src="https://d2kqzfy3a9h1xl.cloudfront.net/nsl-prod/montreal/APRIL16_NEWS.jpg" alt="Three New Players Join the Squad, and the Roses Name Co-Captains" /></p>\n
-        <p>Montreal, April 16, 2025 — Just days before taking the field for their very first official match in the Northern Super League, the Montréal Roses are proud to announce the signing of three new players and the naming of their co-captains for the 2025 season.</p>
-        <p>German international Lara Schenk officially signs with the Montréal Roses for their inaugural season. The 26-year-old central defender, known for her versatility and ambidexterity, was trained by VfL Wolfsburg in Germany’s Bundesliga 1. She has played in top European leagues, including Belgium’s Super League with RSC Anderlecht and Club YLA, Spain’s Sporting Club de Huelva, and in the NCAA with Harvard Crimson. Renowned for her game intelligence and her commitment to social causes, especially LGBTQIA+ inclusion, Schenk is seen as a leader both on and off the field.</p>\n
-        HTML;
 
         $this->assertInstanceOf(Article::class, $article);
-        $this->assertEquals('Three New Players Join the Squad, and the Roses Name Co-Captains', $article->title);
+        $this->assertEquals('THE ROSES BRING BACK ANNA HEILFERTY FOR THE 2027 SEASON', $article->title);
         $this->assertEquals('this-is-a-key', $article->key);
         $this->assertEquals('montreal-roses', $article->site);
-        $this->assertEquals($expected, $article->summary);
+        $this->assertEquals('<p><img src="https://assets.nsl.ca/nsl-prod/montreal/contract-renewal-AH77-EN-1920x1080.jpg" alt="THE ROSES BRING BACK ANNA HEILFERTY FOR THE 2027 SEASON" /></p>
+
+<p>Montreal, December 1, 2026 – The Montréal Roses are pleased to announce that the club has exercised Anna Heilferty’s contract option for the 2027 season. Having joined the club last September, the American defender will continue her journey in Montreal after helping the team reach the Northern Super League (NSL) Championship Final.</p>
+<p>Originally from Falls Church, Virginia, Heilferty brings extensive experience in professional soccer across North America. Her professional career began in 2021 when she was selected 19th overall by the Washington Spirit in the National Women’s Soccer League (NWSL) Draft. She became the first player in Boston University history to be drafted into the league.</p>
+', $article->summary);
         $this->assertEquals('Montreal Roses FC', $article->author);
         $this->assertEquals('http://example.com/path/to/article', $article->link);
-        $this->assertEquals('2025-04-16', $article->published_at->format('Y-m-d'));
+        $this->assertEquals('2026-12-03T00:00:00+00:00', $article->published_at->toIso8601String());
+    }
+
+    #[Test]
+    public function it_fails_loudly_when_the_article_has_no_date()
+    {
+        $html = '<html><body><div class="news-article"><h3>A title</h3><div class="rich-text"><p>Body</p></div></div></body></html>';
+        Http::fake(['*' => Http::response($html)]);
+
+        $this->expectExceptionMessage('Could not find publication date');
+        (new Roses())->article(Http::get('example.com'), ['key' => 'k', 'url' => 'u']);
+    }
+
+    #[Test]
+    public function it_fails_loudly_when_the_article_has_no_title()
+    {
+        $html = '<html><body><div class="news-article"><div class="text-tag">December 10, 2026</div><div class="rich-text"><p>Body</p></div></div></body></html>';
+        Http::fake(['*' => Http::response($html)]);
+
+        $this->expectExceptionMessage('Could not find article title');
+        (new Roses())->article(Http::get('example.com'), ['key' => 'k', 'url' => 'u']);
     }
 }

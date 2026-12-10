@@ -6,6 +6,7 @@ namespace Tests\Relay\Parsing;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use PHPUnit\Framework\Attributes\Test;
 use Relay\Article;
 use Relay\Parsing\Rapid;
@@ -24,8 +25,17 @@ class RapidTest extends TestCase
         $entries = $parser->entries($response);
 
         $this->assertCount(6, $entries);
-        $this->assertEquals('https://www.rapidfc.ca/news/ottawa-rapid-fc-secures-national-1-license-ahead-of-historic-inaugural-season', $entries->first()->url);
-        $this->assertEquals('ottawa-rapid-fc-secures-national-1-license-ahead-of-historic-inaugural-season', $entries->first()->key);
+        $this->assertEquals('https://www.rapidfc.ca/news/ottawa-rapid-fc-builds-on-strong-foundation-heading-into-2027-season', $entries->first()->url);
+        $this->assertEquals('ottawa-rapid-fc-builds-on-strong-foundation-heading-into-2027-season', $entries->first()->key);
+    }
+
+    #[Test]
+    public function it_logs_an_error_when_the_index_has_no_entries()
+    {
+        Log::shouldReceive('error')->once();
+        Http::fake(['*' => Http::response('<html><body></body></html>')]);
+
+        $this->assertCount(0, (new Rapid())->entries(Http::get('example.com')));
     }
 
     #[Test]
@@ -38,19 +48,38 @@ class RapidTest extends TestCase
             'key' => 'this-is-a-key',
             'url' => 'http://example.com/path/to/article',
         ]);
-        $expected = <<<HTML
-        <p><img src="https://d2kqzfy3a9h1xl.cloudfront.net/nsl-prod/ottawa/Untitled-design-2.png" alt="Ottawa Rapid FC Secures National 1 License ahead of Historic Inaugural Season" /></p>\n
-        <p>Press Release // Communiqué de presse</p>
-        <p>Ottawa – Ottawa Rapid FC is proud to announce that the club has officially been awarded a National 1 License by Canada Soccer. This prestigious designation, granted to all six Northern Super League (NSL) clubs, solidifies Ottawa Rapid FC’s position as a premier professional women’s soccer team and marks a significant milestone for the sport in the National Capital Region.</p>\n
-        HTML;
 
         $this->assertInstanceOf(Article::class, $article);
-        $this->assertEquals('Ottawa Rapid FC Secures National 1 License ahead of Historic Inaugural Season', $article->title);
+        $this->assertEquals('OTTAWA RAPID FC BUILDS ON STRONG FOUNDATION HEADING INTO 2027 SEASON', $article->title);
         $this->assertEquals('this-is-a-key', $article->key);
         $this->assertEquals('ottawa-rapid', $article->site);
-        $this->assertEquals($expected, $article->summary);
+        $this->assertEquals('<p><img src="https://assets.nsl.ca/nsl-prod/ottawa/website-headshots.png" alt="OTTAWA RAPID FC BUILDS ON STRONG FOUNDATION HEADING INTO 2027 SEASON" /></p>
+
+<p>OTTAWA, ON – December 4, 2026 – Ottawa Rapid FC has extended the contracts of Nicola Golen, Hannah Chown and Kayla Adamek, reinforcing a core group of nine returning players who will form the foundation of the club’s squad for the 2027 Northern Super League (NSL) season under Head Coach Carmelina Moscato.</p>
+<p>Having reached the playoffs in each of its first two seasons, Ottawa enters 2027 with established leadership, international experience, league-leading performers and exciting emerging talent. The club is building on its early competitive successes with a clear sporting direction and the ambition to compete for championships.</p>
+', $article->summary);
         $this->assertEquals('Ottawa Rapid FC', $article->author);
         $this->assertEquals('http://example.com/path/to/article', $article->link);
-        $this->assertEquals('2025-04-02', $article->published_at->format('Y-m-d'));
+        $this->assertEquals('2026-12-04T00:00:00+00:00', $article->published_at->toIso8601String());
+    }
+
+    #[Test]
+    public function it_fails_loudly_when_the_article_has_no_date()
+    {
+        $html = '<html><body><div class="news-article"><h3>A title</h3><div class="rich-text"><p>Body</p></div></div></body></html>';
+        Http::fake(['*' => Http::response($html)]);
+
+        $this->expectExceptionMessage('Could not find publication date');
+        (new Rapid())->article(Http::get('example.com'), ['key' => 'k', 'url' => 'u']);
+    }
+
+    #[Test]
+    public function it_fails_loudly_when_the_article_has_no_title()
+    {
+        $html = '<html><body><div class="news-article"><div class="text-tag">December 10, 2026</div><div class="rich-text"><p>Body</p></div></div></body></html>';
+        Http::fake(['*' => Http::response($html)]);
+
+        $this->expectExceptionMessage('Could not find article title');
+        (new Rapid())->article(Http::get('example.com'), ['key' => 'k', 'url' => 'u']);
     }
 }

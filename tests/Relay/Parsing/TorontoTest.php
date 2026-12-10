@@ -6,6 +6,7 @@ namespace Tests\Relay\Parsing;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use PHPUnit\Framework\Attributes\Test;
 use Relay\Article;
 use Relay\Parsing\Toronto;
@@ -24,8 +25,17 @@ class TorontoTest extends TestCase
         $entries = $parser->entries($response);
 
         $this->assertCount(6, $entries);
-        $this->assertEquals('https://www.afctoronto.ca/news/afc-toronto-gears-up-for-start-of-historic-1st-season-next-week', $entries->first()->url);
-        $this->assertEquals('afc-toronto-gears-up-for-start-of-historic-1st-season-next-week', $entries->first()->key);
+        $this->assertEquals('https://www.afctoronto.ca/news/from-olympic-gold-to-toronto-meet-adriana-leon', $entries->first()->url);
+        $this->assertEquals('from-olympic-gold-to-toronto-meet-adriana-leon', $entries->first()->key);
+    }
+
+    #[Test]
+    public function it_logs_an_error_when_the_index_has_no_entries()
+    {
+        Log::shouldReceive('error')->once();
+        Http::fake(['*' => Http::response('<html><body></body></html>')]);
+
+        $this->assertCount(0, (new Toronto())->entries(Http::get('example.com')));
     }
 
     #[Test]
@@ -38,19 +48,38 @@ class TorontoTest extends TestCase
             'key' => 'this-is-a-key',
             'url' => 'http://example.com/path/to/article',
         ]);
-        $expected = <<<HTML
-        <p><img src="https://d2kqzfy3a9h1xl.cloudfront.net/nsl-prod/admin/Esther.JPG" alt="AFC Toronto Signs Nigerian International Esther Okoronkwo" /></p>\n
-        <p>Toronto, ON (February 24, 2025) - AFC Toronto is delighted to announce the signing of Nigerian forward Esther Okoronkwo. The 27-year-old arrives for her next chapter in Toronto having spent the 2024 season playing in the Chinese Women’s Super League with Changchun Dazhong.</p>
-        <p>Okoronkwo started her professional career in France with AS Saint-Étienne, before moving to the Canary Islands and playing for UDG Tenerife in Spain’s Liga F. The talented forward also bringsvaluable international experience to AFC Toronto after featuring on the biggest stages, including the FIFA Women’s World Cup and Olympics.</p>\n
-        HTML;
 
         $this->assertInstanceOf(Article::class, $article);
-        $this->assertEquals('AFC Toronto Signs Nigerian International Esther Okoronkwo', $article->title);
+        $this->assertEquals('From Olympic Gold to Toronto: Meet Adriana Leon', $article->title);
         $this->assertEquals('this-is-a-key', $article->key);
         $this->assertEquals('afc-toronto', $article->site);
-        $this->assertEquals($expected, $article->summary);
+        $this->assertEquals('<p><img src="https://assets.nsl.ca/nsl-prod/admin/SeanPollock_AFC-AdrianaLeon_20261204_0272-Edit.jpg" alt="From Olympic Gold to Toronto: Meet Adriana Leon" /></p>
+
+<p>For Adriana Leon, joining AFC Toronto represents more than the next step in an accomplished professional career. It is a return to where her soccer journey began, an opportunity to play professionally close to home and a chance to contribute to the continued growth of women\'s soccer in Canada.</p>
+<p>After more than a decade competing across North America and Europe, the Canadian international is bringing her experience, attacking quality and winning mentality to AFC Toronto ahead of the 2027 Northern Super League season. With 132 appearances and 44 goals for Canada, competing in three FIFA Women\'s World Cups and two Olympic Games, Leon arrives with a career built on determination, resilience and a desire to keep pushing forward.</p>
+', $article->summary);
         $this->assertEquals('AFC Toronto', $article->author);
         $this->assertEquals('http://example.com/path/to/article', $article->link);
-        $this->assertEquals('2025-02-24', $article->published_at->format('Y-m-d'));
+        $this->assertEquals('2026-12-10T00:00:00+00:00', $article->published_at->toIso8601String());
+    }
+
+    #[Test]
+    public function it_fails_loudly_when_the_article_has_no_date()
+    {
+        $html = '<html><body><div class="news-article"><h3>A title</h3><div class="rich-text"><p>Body</p></div></div></body></html>';
+        Http::fake(['*' => Http::response($html)]);
+
+        $this->expectExceptionMessage('Could not find publication date');
+        (new Toronto())->article(Http::get('example.com'), ['key' => 'k', 'url' => 'u']);
+    }
+
+    #[Test]
+    public function it_fails_loudly_when_the_article_has_no_title()
+    {
+        $html = '<html><body><div class="news-article"><div class="text-tag">December 10, 2026</div><div class="rich-text"><p>Body</p></div></div></body></html>';
+        Http::fake(['*' => Http::response($html)]);
+
+        $this->expectExceptionMessage('Could not find article title');
+        (new Toronto())->article(Http::get('example.com'), ['key' => 'k', 'url' => 'u']);
     }
 }
