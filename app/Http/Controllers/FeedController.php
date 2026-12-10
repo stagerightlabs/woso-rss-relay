@@ -14,9 +14,9 @@ class FeedController extends Controller
     /**
      * Handle the incoming request.
      */
-    public function __invoke(string $site, Catalog $catalog): Response
+    public function __invoke(string $site): Response
     {
-        $site = $catalog->find(strtolower($site));
+        $site = Catalog::find(strtolower($site));
         if (!$site) {
             abort(404);
         }
