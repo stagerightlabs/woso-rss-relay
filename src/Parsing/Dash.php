@@ -7,6 +7,7 @@ namespace Relay\Parsing;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Support\Uri;
 use Relay\Article;
@@ -30,6 +31,7 @@ final class Dash implements Parser
     public function entries(Response $response): Collection
     {
         $dom = \Dom\HTMLDocument::createFromString($response->body(), LIBXML_NOERROR);
+        /** @var Collection<int, Entry> $entries */
         $entries = new Collection();
         $base = Uri::of($this->target());
 
@@ -39,6 +41,10 @@ final class Dash implements Parser
             $url = (string) $base->withPath($path);
 
             $entries->push(new Entry($url, $key, ['url' => $url, 'key' => $key]));
+        }
+
+        if ($entries->isEmpty()) {
+            Log::error("Could not find any Houston Dash story cards in {$this->target()}");
         }
 
         return $entries;
@@ -59,7 +65,10 @@ final class Dash implements Parser
         $article->site = HoustonDash::slug();
 
         // Title
-        $article->title = (string) Str::of($dom->querySelector('h1.oc-c-article__title')->textContent ?? '')->trim();
+        $article->title = Str::of($dom->querySelector('h1.oc-c-article__title')->textContent ?? '')->squish()->toString();
+        if ($article->title === '') {
+            throw new \Exception("Could not find article title: {$context['url']}");
+        }
 
         // Key
         $article->key = $context['key'];
@@ -81,22 +90,27 @@ final class Dash implements Parser
                 ->append("\" alt=\"{$article->title}\" /></p>\n\n");
         }
 
-        // Summary
-        $node = $dom->querySelector('.oc-c-body-part.oc-c-body-part--text');
-        $summary = $node
-            ? (string) Str::of($node->textContent ?? '')->trim()->prepend('<p>')->append('</p>')
-            : '';
+        // Summary: the first two paragraphs of the body. Some articles open
+        // with a one-line subhead, so a single paragraph isn't enough.
+        $paragraphs = (new Collection($dom->querySelectorAll('.oc-c-body-part--text p')))
+            ->map(fn($p) => Str::of($p->textContent ?? '')->squish()->toString())
+            ->filter()
+            ->take(2);
+        if ($paragraphs->isEmpty()) {
+            throw new \Exception("Could not find article paragraphs: {$context['url']}");
+        }
+        $summary = $paragraphs->map(fn(string $p) => "<p>{$p}</p>\n")->implode('');
 
         $article->summary = $image->isNotEmpty()
             ? (string) $image->append($summary)
             : $summary;
 
-        // Publication Date
-        $node = $dom->querySelector('p[data-datetime]');
-        if ($node) {
-            $timestamp = (string) Str::of($node->getAttribute('data-datetime') ?? '')->trim();
-            $article->published_at = new CarbonImmutable($timestamp);
+        // Publication Date: "12/10/2026 22:15:11", in UTC
+        $timestamp = Str::of($dom->querySelector('p[data-datetime]')?->getAttribute('data-datetime') ?? '')->trim()->toString();
+        if ($timestamp === '') {
+            throw new \Exception("Could not find publication date: {$context['url']}");
         }
+        $article->published_at = new CarbonImmutable($timestamp, 'UTC');
 
         return $article;
     }
