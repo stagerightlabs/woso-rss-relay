@@ -38,10 +38,19 @@ class StaticRoutesTest extends TestCase
     {
         $this->app['env'] = 'production';
 
-        $this->get('/about')
+        $response = $this->get('/about')
             ->assertHeader('Strict-Transport-Security')
             ->assertHeader('Content-Security-Policy')
             ->assertHeader('Referrer-Policy');
+
+        $this->assertStringNotContainsString('seline', $response->headers->get('Content-Security-Policy'));
+    }
+
+    public function test_production_pages_do_not_load_seline(): void
+    {
+        $this->app['env'] = 'production';
+
+        $this->get('/')->assertOk()->assertDontSee('seline');
     }
 
     public function test_non_production_responses_are_not_publicly_cached(): void
