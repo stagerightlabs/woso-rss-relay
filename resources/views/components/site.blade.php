@@ -42,6 +42,16 @@
             </a>
         @endif
 
+        @if (! $site->rss() && ! $site->relay())
+            <p
+                class="flex content-center text-slate-500 dark:text-slate-400"
+                title="This club doesn't currently publish a news feed that we can read"
+            >
+                <x-icons.info class="mr-2 h-5 w-5" />
+                No news feed
+            </p>
+        @endif
+
         @if ($site->relay())
             <a
                 href="{{ $site->relay() }}"
