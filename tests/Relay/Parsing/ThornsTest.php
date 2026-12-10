@@ -24,8 +24,8 @@ class ThornsTest extends TestCase
         $entries = $parser->entries($response);
 
         $this->assertCount(12, $entries);
-        $this->assertEquals('https://www.thorns.com/news/portland-thorns-fc-announce-roster-ahead-of-2025-season', $entries->first()->url);
-        $this->assertEquals('portland-thorns-fc-announce-roster-ahead-of-2025-season', $entries->first()->key);
+        $this->assertEquals('https://www.thorns.com/news/portland-thorns-announce-end-of-season-roster-decisions', $entries->first()->url);
+        $this->assertEquals('portland-thorns-announce-end-of-season-roster-decisions', $entries->first()->key);
     }
 
     #[Test]
@@ -39,17 +39,17 @@ class ThornsTest extends TestCase
             'url' => 'http://example.com/path/to/article',
         ]);
         $expected = <<<HTML
-        <p><img src="https://cdn.prod.website-files.com/66639c7ab3a5a58aa7e1fb30/67d0cb347ba1e83a17278866_Roster_News_16x9.png" alt="Portland Thorns FC Announce Roster Ahead of 2025 Season" /></p>\n
-        <p>PORTLAND, Ore. (March 12, 2025) – Portland Thorns FC announced today its official roster ahead of their 2025 NWSL Season Opener this Saturday, March 15 at Kansas City Current.</p>
+        <p><img src="https://cdn.prod.website-files.com/66639c7ab3a5a58aa7e1fb30/6b11cd61c0bcf93174457997_Roster%20Decisions%202026.png" alt="Portland Thorns Announce End of Season Roster Decisions" /></p>\n
+        <p>PORTLAND, Ore. (December 4, 2026) – The Portland Thorns announced today end of season roster decisions following a 2026 season that saw the Club qualify for the NWSL Playoffs a league-best 10th consecutive time and 12th overall.</p>
         HTML;
 
         $this->assertInstanceOf(Article::class, $article);
-        $this->assertEquals('Portland Thorns FC Announce Roster Ahead of 2025 Season', $article->title);
+        $this->assertEquals('Portland Thorns Announce End of Season Roster Decisions', $article->title);
         $this->assertEquals('this-is-a-key', $article->key);
         $this->assertEquals('portland-thorns', $article->site);
         $this->assertEquals($expected, $article->summary);
         $this->assertEquals('Portland Thorns', $article->author);
         $this->assertEquals('http://example.com/path/to/article', $article->link);
-        $this->assertEquals('2025-03-12', $article->published_at->format('Y-m-d'));
+        $this->assertEquals('2026-12-04', $article->published_at->format('Y-m-d'));
     }
 }
