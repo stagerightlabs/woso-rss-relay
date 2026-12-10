@@ -24,8 +24,9 @@ class CurrentTest extends TestCase
         $entries = $parser->entries($response);
 
         $this->assertCount(25, $entries);
-        $this->assertEquals('https://www.kansascitycurrent.com/news/kansas-city-current-forward-haley-hopkins-agree-to-contract-extension', $entries->first()->url);
-        $this->assertEquals('kansas-city-current-forward-haley-hopkins-agree-to-contract-extension', $entries->first()->key);
+        $this->assertEquals('https://www.kansascitycurrent.com/news/kansas-city-current-to-open-2027-coachella-valley-invitation', $entries->first()->url);
+        $this->assertEquals('kansas-city-current-to-open-2027-coachella-valley-invitation', $entries->first()->key);
+        $this->assertEquals($entries->count(), $entries->unique('key')->count());
     }
 
     #[Test]
@@ -39,17 +40,36 @@ class CurrentTest extends TestCase
             'url' => 'http://example.com/path/to/article',
         ]);
         $expected = <<<HTML
-        <p><img src="https://www.kansascitycurrent.com/assets/images/processed/NoCrop_1000x1000/aa6a5337ff33492191eb2e461d7af466.png" alt="Kansas City Current, forward Haley Hopkins agree to contract extension" /></p>\n
-        <p>KANSAS CITY (Feb. 20, 2025) — The Kansas City Current and forward Haley Hopkins have agreed to a two-year contract extension through the 2027 National Women’s Soccer League (NWSL) season. Haley joined the club in late January as part of a trade with the North Carolina Courage and is currently with the team in Bradenton, Florida for preseason training.</p>
+        <p><img src="https://www.kansascitycurrent.com/assets/images/processed/NoCrop_1000x1000/ea2fee1b5323443fa975b2e9291b87b1.png" alt="Kansas City Current to Open 2027 Coachella Valley Invitational Against Utah Royals FC" /></p>\n
+        <p>KANSAS CITY (Dec. 10, 2026) – The Kansas City Current will kick off the 2027 Coachella Valley Invitational (CVI) powered by Fundamental, facing Utah Royals FC on Saturday, Jan. 30 at 1 p.m. CT (11 a.m. PT) at the Empire Polo Club in Indio, California.</p>
         HTML;
 
         $this->assertInstanceOf(Article::class, $article);
-        $this->assertEquals('Kansas City Current, forward Haley Hopkins agree to contract extension', $article->title);
+        $this->assertEquals('Kansas City Current to Open 2027 Coachella Valley Invitational Against Utah Royals FC', $article->title);
         $this->assertEquals('this-is-a-key', $article->key);
         $this->assertEquals('kc-current', $article->site);
         $this->assertEquals($expected, $article->summary);
         $this->assertEquals('Kansas City Current', $article->author);
         $this->assertEquals('http://example.com/path/to/article', $article->link);
-        $this->assertEquals('2025-02-20', $article->published_at->format('Y-m-d'));
+        $this->assertEquals('2026-12-10', $article->published_at->format('Y-m-d'));
+    }
+
+    #[Test]
+    public function it_fails_loudly_when_the_article_has_no_date()
+    {
+        $html = '<html><body><h1 class="news-article-headline">A title</h1><div class="page-modules"><div class="html-area"><p>Body</p></div></div></body></html>';
+        Http::fake(['*' => Http::response($html)]);
+
+        $this->expectExceptionMessage('Could not find publication date');
+        (new Current())->article(Http::get('example.com'), ['key' => 'k', 'url' => 'u']);
+    }
+
+    #[Test]
+    public function it_fails_loudly_when_the_article_has_no_title()
+    {
+        Http::fake(['*' => Http::response('<html><body><p class="news-article-date">The Latest | Dec 10, 2026</p></body></html>')]);
+
+        $this->expectExceptionMessage('Could not find article title');
+        (new Current())->article(Http::get('example.com'), ['key' => 'k', 'url' => 'u']);
     }
 }
