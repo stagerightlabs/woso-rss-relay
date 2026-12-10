@@ -61,7 +61,7 @@ final class Thorns implements Parser
         $article->site = PortlandThorns::slug();
 
         // Title
-        $article->title = (string) Str::of($dom->querySelector('h1.blog-post-heading')->textContent ?? '')->squish();
+        $article->title = (string) Str::of($dom->querySelector('.article-cell h1')->textContent ?? '')->squish();
 
         // Key
         $article->key = $context['key'];
@@ -93,9 +93,9 @@ final class Thorns implements Parser
             : $summary;
 
         // Publication Date
-        $node = $dom->querySelector('.article-cell .news-grid-meta-wrapper');
-        if ($node) {
-            $timestamp = (string) Str::of($node->childNodes[3]->textContent ?? '')->trim();
+        $node = $dom->querySelector('.article-cell .news-grid-meta-wrapper')?->lastElementChild;
+        $timestamp = (string) Str::of($node->textContent ?? '')->trim();
+        if ($timestamp !== '') {
             $article->published_at = new CarbonImmutable($timestamp);
         }
 
