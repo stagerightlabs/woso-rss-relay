@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Console\Concerns\ResolvesSite;
 use Illuminate\Console\Command;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Log\LogManager;
@@ -14,6 +15,8 @@ use Relay\Sites\Site;
 
 final class Gather extends Command
 {
+    use ResolvesSite;
+
     /**
      * The name and signature of the console command.
      *
@@ -38,7 +41,12 @@ final class Gather extends Command
      */
     public function handle(): int
     {
-        foreach ($this->sources() as $site) {
+        $sources = $this->sources();
+        if (is_null($sources)) {
+            return self::FAILURE;
+        }
+
+        foreach ($sources as $site) {
             $this->gather($site);
         }
 
@@ -88,18 +96,30 @@ final class Gather extends Command
     }
 
     /**
-     * The list of sources to check.
+     * The list of sources to check, or null when the requested site is unknown.
      *
-     * @return Collection<string,Site>
+     * @return Collection<array-key,Site>|null
      */
-    public function sources(): Collection
+    public function sources(): ?Collection
     {
-        return Catalog::all()
-            ->filter(fn($site) => !is_null($site->parser()))
-            ->when($this->argument('site'), function (Collection $collection) {
-                return $collection->filter(
-                    fn($site) => $site->slug() == $this->argument('site'),
-                );
-            });
+        /** @var string|null $slug */
+        $slug = $this->argument('site');
+
+        if (is_null($slug)) {
+            return Catalog::all()->filter(fn(Site $site) => !is_null($site->parser()));
+        }
+
+        $site = $this->resolveSite($slug);
+        if (!$site) {
+            return null;
+        }
+
+        if (is_null($site->parser())) {
+            $this->components->warn("{$site->title()} has no parser; nothing to gather.");
+
+            return new Collection();
+        }
+
+        return new Collection([$site]);
     }
 }

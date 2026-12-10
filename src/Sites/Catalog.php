@@ -85,14 +85,18 @@ final class Catalog
     /**
      * Retrieve a site by slug if it exists.
      */
-    public function find(string $slug): ?Site
+    public static function find(string $slug): ?Site
     {
-        return (new Collection(self::$sources))
-            ->filter(fn($site) => $site::slug() == $slug)
-            ->map(function ($site) {
-                /** @var Site */
-                return new $site();
-            })
-            ->first();
+        return self::all()->first(fn(Site $site) => $site::slug() === $slug);
+    }
+
+    /**
+     * The slugs of every available site.
+     *
+     * @return Collection<array-key,string>
+     */
+    public static function slugs(): Collection
+    {
+        return self::all()->map(fn(Site $site) => $site::slug())->values();
     }
 }
