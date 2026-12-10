@@ -65,11 +65,11 @@ final class NorthCarolinaCourage implements Site
     /**
      * The RSS feed URL provided by the site.
      *
-     *  @phpstan-ignore return.unusedType
+     * The club's Next.js site no longer publishes an RSS feed.
      */
     public function rss(): ?string
     {
-        return 'https://www.nccourage.com/news/feed/';
+        return null;
     }
 
     /**

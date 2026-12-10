@@ -43,9 +43,14 @@ class DenverSummit implements Site
         return null;
     }
 
+    /**
+     * The RSS feed URL provided by the site.
+     *
+     * The club's WordPress feed refuses non-browser clients with a 403.
+     */
     public function rss(): ?string
     {
-        return 'https://www.denversummitfc.com/blogs/news.atom';
+        return null;
     }
 
     public function relay(): ?string

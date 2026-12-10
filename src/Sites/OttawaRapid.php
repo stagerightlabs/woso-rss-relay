@@ -88,9 +88,11 @@ final class OttawaRapid implements Site
 
     /**
      * The YouTube RSS feed URL.
+     *
+     * @phpstan-ignore return.unusedType
      */
     public function youtube(): ?string
     {
-        return null;
+        return 'https://www.youtube.com/feeds/videos.xml?channel_id=UCSOY1UQGPyxEdrmheC9T9Jw';
     }
 }
