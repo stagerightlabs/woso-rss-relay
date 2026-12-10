@@ -6,7 +6,6 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Vite;
 use Symfony\Component\HttpFoundation\Response;
 
 class SetSecurityHeaders
@@ -18,7 +17,6 @@ class SetSecurityHeaders
      */
     public function handle(Request $request, Closure $next): Response
     {
-        Vite::useCspNonce();
         $response = $next($request);
 
         // We will only apply these headers in production
@@ -38,7 +36,7 @@ class SetSecurityHeaders
         // https://scotthelme.co.uk/content-security-policy-an-introduction/
         $response->headers->set(
             'Content-Security-Policy',
-            "script-src 'nonce-" . Vite::cspNonce() . "' 'strict-dynamic' https://static.cloudflareinsights.com; object-src 'none'; base-uri 'none';",
+            "script-src 'self' https://static.cloudflareinsights.com; object-src 'none'; base-uri 'none';",
             $replace = true,
         );
 
@@ -52,9 +50,11 @@ class SetSecurityHeaders
 
         // Permissions Policy
         // https://scotthelme.co.uk/goodbye-feature-policy-and-hello-permissions-policy/
+        // web-share is kept even though Chromium on desktop Linux logs it as an
+        // unrecognized feature: Chrome supports it on platforms with Web Share.
         $response->headers->set(
             'Permissions-Policy',
-            "accelerometer=(), ambient-light-sensor=(), autoplay=(), battery=(), camera=(), cross-origin-isolated=(), display-capture=(), document-domain=(), encrypted-media=(), execution-while-not-rendered=(), execution-while-out-of-viewport=(), fullscreen=(), geolocation=(), gyroscope=(), keyboard-map=(), magnetometer=(), microphone=(), midi=(), navigation-override=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), sync-xhr=(), usb=(), web-share=(), xr-spatial-tracking=()",
+            "accelerometer=(), autoplay=(), camera=(), cross-origin-isolated=(), display-capture=(), encrypted-media=(), fullscreen=(), geolocation=(), gyroscope=(), keyboard-map=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), sync-xhr=(), usb=(), web-share=(), xr-spatial-tracking=()",
             $replace = true,
         );
 
