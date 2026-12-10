@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relay\Sites;
 
 use Relay\Parsing\Parser;
+use Relay\Parsing\UnitedStates;
 
 final class UsSoccer implements Site
 {
@@ -38,9 +39,12 @@ final class UsSoccer implements Site
         return Category::NATIONAL;
     }
 
+    /**
+     * @phpstan-ignore return.unusedType
+     */
     public function parser(): ?Parser
     {
-        return null;
+        return new UnitedStates();
     }
 
     public function rss(): ?string

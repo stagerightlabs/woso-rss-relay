@@ -53,7 +53,7 @@ class GatherCommandTest extends TestCase
     {
         Http::fake();
 
-        $this->artisan('gather', ['site' => 'us-soccer'])
+        $this->artisan('gather', ['site' => 'denver-summit'])
             ->expectsOutputToContain('has no parser')
             ->assertSuccessful();
 
