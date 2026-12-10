@@ -18,11 +18,13 @@ final class Gotham implements Parser
 {
     /**
      * The URL for the index page to be scraped.
+     *
+     * The club's Sanity dataset is no longer publicly queryable, so the news
+     * records are read from the Next.js payload embedded in the news page.
      */
     public function target(): string
     {
-        return 'https://8mpkhoms.apicdn.sanity.io/v2023-01-01/data/query/production?returnQuery=false&query='
-            . urlencode('*[_type == "news"] | order(publishedAt desc)[0...6]{_id,publishedAt,slug}');
+        return 'https://www.gothamfc.com/news';
     }
 
     /**
@@ -32,18 +34,77 @@ final class Gotham implements Parser
      */
     public function entries(Response $response): Collection
     {
-        return (new Collection($response->json('result')))
-            ->map(function ($row) {
+        $entries = $this->records($response->body())
+            ->unique('_id')
+            ->sortByDesc('publishedAt')
+            ->values()
+            ->map(function (array $record) {
+                $url = 'https://www.gothamfc.com' . $record['slug'];
+
                 return new Entry(
-                    url: 'https://www.gothamfc.com' . $row['slug']['current'],
-                    key: strval($row['_id']),
+                    url: $url,
+                    key: $record['_id'],
                     context: [
-                        'date' => $row['publishedAt'],
-                        'url' => 'https://www.gothamfc.com' . $row['slug']['current'],
-                        'key' => strval($row['_id']),
+                        'date' => $record['publishedAt'],
+                        'url' => $url,
+                        'key' => $record['_id'],
                     ],
                 );
             });
+
+        if ($entries->isEmpty()) {
+            Log::error("Could not find any Gotham news records in {$this->target()}");
+        }
+
+        return $entries;
+    }
+
+    /**
+     * Find the news records in the React Server Components payload that
+     * Next.js streams into the page through `self.__next_f.push()` calls.
+     *
+     * @return Collection<array-key, array{_id: string, publishedAt: string, slug: string}>
+     */
+    private function records(string $html): Collection
+    {
+        preg_match_all('/self\.__next_f\.push\(\[1,("(?:[^"\\\\]++|\\\\.)*+")\]\)/s', $html, $matches);
+        $payload = (new Collection($matches[1]))
+            ->map(fn(string $chunk) => json_decode($chunk))
+            ->filter(fn($chunk) => is_string($chunk))
+            ->implode('');
+
+        // Each payload row is "{id}:{json}"; rows that aren't JSON are skipped.
+        $records = new Collection();
+        foreach (preg_split('/\n(?=[0-9a-f]+:)/', $payload) ?: [] as $row) {
+            $data = json_decode(Str::after($row, ':'), true);
+            if (is_array($data)) {
+                $this->collect($data, $records);
+            }
+        }
+
+        return $records;
+    }
+
+    /**
+     * Walk a decoded payload row, collecting every news record in it.
+     *
+     * @param array<array-key, mixed> $node
+     * @param Collection<array-key, array{_id: string, publishedAt: string, slug: string}> $records
+     */
+    private function collect(array $node, Collection $records): void
+    {
+        $id = $node['_id'] ?? null;
+        $date = $node['publishedAt'] ?? null;
+        $slug = $node['slug']['current'] ?? null;
+        if (is_string($id) && is_string($date) && is_string($slug) && str_starts_with($slug, '/news/')) {
+            $records->push(['_id' => $id, 'publishedAt' => $date, 'slug' => $slug]);
+        }
+
+        foreach ($node as $child) {
+            if (is_array($child)) {
+                $this->collect($child, $records);
+            }
+        }
     }
 
     /**
@@ -98,19 +159,13 @@ final class Gotham implements Parser
         if (!$raw) {
             Log::error("Could not find image path: {$context['url']}");
         }
-        // Manipulate the source URL to create a preferable image URL.
-        $image = Str::of($raw ?? '')
-            ->trim()
-            ->before(' ')
-            ->after('=')
-            ->pipe('urldecode')
-            ->pipe(function (?string $url) {
-                $uri = Uri::of($url ?? '');
-
-                return $uri->isEmpty()
-                    ? Str::of('')
-                    : Str::of((string) $uri->withQuery(['w' => '1200', 'q' => 75]));
-            });
+        // The srcset points at the Next.js image proxy; take the Sanity URL
+        // from its "url" parameter and request a preferable size.
+        $source = Uri::of(Str::of($raw ?? '')->trim()->before(' ')->toString())->query()->get('url');
+        $uri = Uri::of(is_string($source) ? $source : '');
+        $image = $uri->isEmpty()
+            ? Str::of('')
+            : Str::of((string) $uri->withQuery(['w' => '1200', 'q' => 75]));
 
         // Content
         $paragraphs = $sections->item(1)?->querySelectorAll('div p');
