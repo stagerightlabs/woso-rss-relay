@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 use PHPUnit\Framework\Attributes\Test;
 use Relay\Sites\Catalog;
 use Tests\TestCase;
@@ -32,8 +33,9 @@ class RoutesCommandTest extends TestCase
     {
         return array_filter([
             'Content-Type' => 'application/rss+xml; charset=utf-8',
-            'Cache-Control' => 'max-age=14400, public',
+            'Cache-Control' => 'max-age=14400, public, stale-while-revalidate=86400',
             'ETag' => 'W/"abc"',
+            'Last-Modified' => 'Fri, 02 Jan 2026 03:04:05 GMT',
             'CF-Cache-Status' => 'HIT',
             'CF-Ray' => 'abc123-PDX',
             ...$overrides,
@@ -58,8 +60,8 @@ class RoutesCommandTest extends TestCase
             }
 
             return $seen[$url] === 1
-                ? Http::response('<feed/>', $status, $this->headers([...$second, 'CF-Cache-Status' => 'MISS']))
-                : Http::response('<feed/>', $status, $this->headers($second));
+                ? Http::response('<feed><entry/></feed>', $status, $this->headers([...$second, 'CF-Cache-Status' => 'MISS']))
+                : Http::response('<feed><entry/></feed>', $status, $this->headers($second));
         });
     }
 
@@ -110,6 +112,8 @@ class RoutesCommandTest extends TestCase
             'missing Cache-Control' => [['Cache-Control' => ''], 'There is no Cache-Control header.'],
             'private Cache-Control' => [['Cache-Control' => 'private'], 'Cache-Control is not public'],
             'cookie' => [['Set-Cookie' => 'a=b'], 'A Set-Cookie header is present'],
+            'no stale directive' => [['Cache-Control' => 'public, max-age=14400'], 'no stale-while-revalidate'],
+            'no Last-Modified' => [['Last-Modified' => ''], 'There is no Last-Modified header'],
             'dynamic' => [['CF-Cache-Status' => 'DYNAMIC'], 'The second request was DYNAMIC, expected HIT.'],
             'no cloudflare' => [['CF-Cache-Status' => ''], 'There is no CF-Cache-Status header'],
         ];
@@ -138,6 +142,69 @@ class RoutesCommandTest extends TestCase
             ->expectsOutputToContain('There is no ETag')
             ->expectsOutputToContain('Content-Type has no charset: text/xml')
             ->assertFailed();
+    }
+
+    #[Test]
+    public function html_pages_are_not_expected_to_have_an_etag_or_last_modified(): void
+    {
+        Http::fake(fn() => Http::response('<html><entry/></html>', 200, [
+            'Content-Type' => 'text/html; charset=utf-8',
+            'Cache-Control' => 'public, max-age=14400',
+            'CF-Cache-Status' => 'HIT',
+        ]));
+
+        // Each feed (the site feeds and /feed/updates) lacks three headers; the two pages add no warnings.
+        $this->artisan('relay:routes', ['--url' => self::BASE])
+            ->expectsOutputToContain(((Catalog::slugs()->count() + 1) * 3) . ' problems found.')
+            ->assertFailed();
+    }
+
+    #[Test]
+    public function an_empty_feed_is_not_expected_to_have_last_modified(): void
+    {
+        Http::fake(fn(Request $request) => Http::response('<feed/>', $request->hasHeader('If-None-Match') ? 304 : 200, $this->headers(['Last-Modified' => ''])));
+
+        $this->artisan('relay:routes', ['--url' => self::BASE, '--site' => Catalog::slugs()->first()])
+            ->expectsOutputToContain('No problems found.')
+            ->assertSuccessful();
+    }
+
+    #[Test]
+    public function it_can_purge_the_cache_first(): void
+    {
+        config([
+            'app.url' => self::BASE,
+            'services.cloudflare.zone_id' => 'zone123',
+            'services.cloudflare.purge_token' => 'secret',
+        ]);
+        $purge = 'https://api.cloudflare.com/client/v4/zones/zone123/purge_cache';
+        Http::fake([
+            $purge => Http::response(['success' => true]),
+            '*' => fn(Request $request) => Http::response('<feed/>', $request->hasHeader('If-None-Match') ? 304 : 200, $this->headers()),
+        ]);
+
+        $this->artisan('relay:routes', ['--url' => self::BASE, '--site' => Catalog::slugs()->first(), '--purge-first' => true])
+            ->expectsOutputToContain('Purged Cloudflare cache')
+            ->assertSuccessful();
+
+        Http::assertSent(fn(Request $request) => $request->url() === $purge);
+    }
+
+    #[Test]
+    public function it_stops_when_the_purge_fails(): void
+    {
+        config([
+            'app.url' => self::BASE,
+            'services.cloudflare.zone_id' => 'zone123',
+            'services.cloudflare.purge_token' => 'secret',
+        ]);
+        Sleep::fake();
+        Http::fake(['*' => Http::response(['success' => false], 403)]);
+
+        $this->artisan('relay:routes', ['--url' => self::BASE, '--purge-first' => true])->assertFailed();
+
+        // Only the purge attempts were sent; no route was probed.
+        Http::assertNotSent(fn(Request $request) => !str_contains($request->url(), 'api.cloudflare.com'));
     }
 
     #[Test]

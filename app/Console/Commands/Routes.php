@@ -26,7 +26,8 @@ final class Routes extends Command
      */
     protected $signature = 'relay:routes
         {--url= : The base URL to probe; defaults to APP_URL}
-        {--site= : Only probe the feed for this site slug}';
+        {--site= : Only probe the feed for this site slug}
+        {--purge-first : Purge the Cloudflare cache for this app before probing, to check the MISS to HIT path}';
 
     /**
      * The console command description.
@@ -68,6 +69,10 @@ final class Routes extends Command
 
         $paths = $this->paths();
         if ($paths === null) {
+            return self::FAILURE;
+        }
+
+        if ($this->option('purge-first') && $this->call('cloudflare:purge') !== self::SUCCESS) {
             return self::FAILURE;
         }
 
@@ -155,7 +160,7 @@ final class Routes extends Command
         $this->detail('age', $second->header('Age'));
         $this->detail('cf-ray', $first->header('CF-Ray'));
 
-        $this->check($first, $second, $third);
+        $this->check($path, $first, $second, $third);
     }
 
     /**
@@ -172,7 +177,7 @@ final class Routes extends Command
     /**
      * Raise a warning for everything that would stop the route being cached well.
      */
-    private function check(Response $first, Response $second, ?Response $third): void
+    private function check(string $path, Response $first, Response $second, ?Response $third): void
     {
         if ($first->status() !== 200) {
             $blocked = $first->status() === 403 && $first->header('CF-Ray') !== '' && $first->header('Cache-Control') === '';
@@ -190,6 +195,11 @@ final class Routes extends Command
             $this->warning("Cache-Control is not public: {$control}");
         }
 
+        $isFeed = str_starts_with($path, '/feed/');
+        if ($isFeed && !str_contains($control, 'stale-while-revalidate')) {
+            $this->warning('Cache-Control has no stale-while-revalidate directive.');
+        }
+
         if ($first->header('Set-Cookie') !== '' || $second->header('Set-Cookie') !== '') {
             $this->warning('A Set-Cookie header is present, so Cloudflare will not cache the response.');
         }
@@ -199,8 +209,16 @@ final class Routes extends Command
             $this->warning($type === '' ? 'There is no Content-Type header.' : "Content-Type has no charset: {$type}");
         }
 
+        // A feed with no entries has no publication date to report.
+        if ($isFeed && $first->header('Last-Modified') === '' && str_contains($first->body(), '<entry')) {
+            $this->warning('There is no Last-Modified header, so readers cannot use If-Modified-Since.');
+        }
+
+        // Cloudflare strips the ETag from compressed HTML, so only feeds are expected to have one.
         if ($third === null) {
-            $this->warning('There is no ETag, so clients cannot revalidate.');
+            if ($isFeed) {
+                $this->warning('There is no ETag, so clients cannot revalidate.');
+            }
         } elseif ($third->status() !== 304) {
             $this->warning("A conditional request returned {$third->status()} instead of 304.");
         }
