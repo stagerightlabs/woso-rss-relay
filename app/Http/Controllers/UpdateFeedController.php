@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Relay\Sites\Catalog;
@@ -20,9 +21,11 @@ final class UpdateFeedController extends Controller
         $sites = $catalog->sorted();
         $timestamp = config('relay.release_date');
 
-        return response($this->feed($sites, $timestamp), 200, [
+        $response = response($this->feed($sites, $timestamp), 200, [
             'Content-Type' => 'application/rss+xml',
         ]);
+
+        return $timestamp ? $response->setLastModified(Carbon::parse($timestamp)) : $response;
     }
 
 

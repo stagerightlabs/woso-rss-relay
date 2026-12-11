@@ -23,11 +23,23 @@ class SetCacheHeaders
     {
         $response = $next($request);
 
+        if ($this->isMissingFeed($request, $response)) {
+            // Keep random /feed/* probes off the origin without pinning a typo for long.
+            $response->headers->set('Cache-Control', 'public, max-age=60');
+
+            return $response;
+        }
+
         if (! $this->shouldCacheResponse($request, $response)) {
             return $response;
         }
 
-        $response->headers->set('Cache-Control', 'public, max-age=14400');
+        // The edge and browsers share the four-hour lifetime. Cloudflare may serve a
+        // stale copy while it refreshes, or when the origin is unavailable.
+        $response->headers->set(
+            'Cache-Control',
+            'public, max-age=14400, stale-while-revalidate=86400, stale-if-error=86400',
+        );
 
         // Allow clients to revalidate with a conditional request
         if ($content = $response->getContent()) {
@@ -36,6 +48,14 @@ class SetCacheHeaders
         }
 
         return $response;
+    }
+
+    private function isMissingFeed(Request $request, Response $response): bool
+    {
+        return app()->isProduction()
+            && $request->isMethod('GET')
+            && $request->is('feed/*')
+            && $response->getStatusCode() === 404;
     }
 
     public function shouldCacheResponse(Request $request, Response $response): bool
