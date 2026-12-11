@@ -97,4 +97,47 @@ class PurgeCloudflareCacheTest extends TestCase
 
         Http::assertSentCount(2);
     }
+
+    public function test_it_purges_specific_paths(): void
+    {
+        Http::fake([self::ENDPOINT => Http::response(['success' => true])]);
+
+        $this->artisan('cloudflare:purge', ['paths' => ['/feed/updates', 'feed/foo']])
+            ->expectsOutputToContain('Purged 2 paths')
+            ->assertSuccessful();
+
+        Http::assertSentCount(1);
+        Http::assertSent(fn(Request $request) => $request->data() === ['files' => [
+            'https://relay.stagerightlabs.com/feed/updates',
+            'https://relay.stagerightlabs.com/feed/foo',
+        ]]);
+    }
+
+    public function test_it_splits_large_path_lists_into_batches(): void
+    {
+        Http::fake([self::ENDPOINT => Http::response(['success' => true])]);
+
+        $paths = array_map(fn(int $i) => "/feed/site-{$i}", range(1, 31));
+
+        $this->artisan('cloudflare:purge', ['paths' => $paths])->assertSuccessful();
+
+        Http::assertSentCount(2);
+    }
+
+    public function test_the_gather_is_followed_by_a_feed_purge(): void
+    {
+        Http::fake([self::ENDPOINT => Http::response(['success' => true])]);
+
+        $event = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
+            ->first(fn($e) => str_contains($e->command, 'gather'));
+
+        $this->assertNotNull($event);
+        $event->callAfterCallbacks($this->app);
+
+        Http::assertSent(fn(Request $request) => in_array(
+            'https://relay.stagerightlabs.com/feed/updates',
+            $request->data()['files'] ?? [],
+            true,
+        ));
+    }
 }
