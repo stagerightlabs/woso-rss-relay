@@ -7,6 +7,7 @@ namespace Relay\Parsing;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Relay\Article;
 use Relay\Sites\CalgaryWild;
@@ -29,41 +30,56 @@ final class Wild implements Parser
     public function entries(Response $response): Collection
     {
         $dom = \Dom\HTMLDocument::createFromString($response->body(), LIBXML_NOERROR);
+        /** @var Collection<int, Entry> $entries */
         $entries = new Collection();
 
-        $count = 0;
-        foreach ($dom->querySelectorAll('.entries-list-item') as $entry) {
-            $count++;
-            if ($count > 6) {
+        foreach ($dom->querySelectorAll('article') as $card) {
+            $path = $card->querySelector('a[href^="/news/"]')?->getAttribute('href');
+            $date = $card->querySelector('time[datetime]')?->getAttribute('datetime');
+            if (!$path || !$date) {
+                continue;
+            }
+
+            $key = Str::of($path)->before('?')->trim('/')->afterLast('/')->toString();
+            $url = "https://www.calgarywildfc.com/news/{$key}/";
+            $entries->push(new Entry($url, $key, ['url' => $url, 'key' => $key, 'date' => $date]));
+
+            if ($entries->count() >= 6) {
                 break;
             }
+        }
 
-            $link = $entry->querySelector('a');
-            $path = $link ? ($link->getAttribute('href') ?? '') : '';
-            $key = (string) Str::of($path)->afterLast('/');
-            $url = (string) Str::of($path)->before('?');
-
-            if (Str::contains($url, '/news/')) {
-                $entries->push(new Entry($url, $key, ['url' => $url, 'key' => $key]));
-            }
+        if ($entries->isEmpty()) {
+            Log::error("Could not find any Calgary Wild news cards in {$this->target()}");
         }
 
         return $entries;
     }
 
     /**
-     * Create an article from rss entry content.
+     * Create an article from a content response.
+     *
+     * @param array<string,string> $context
      */
     public function article(Response $response, array $context = []): Article
     {
         $dom = \Dom\HTMLDocument::createFromString($response->body(), LIBXML_NOERROR);
+        $container = $dom->querySelector('article');
+        if (!$container) {
+            throw new \Exception("Could not find article content: {$context['url']}");
+        }
+
         $article = new Article();
 
         // Slug
         $article->site = CalgaryWild::slug();
 
         // Title
-        $article->title = (string) Str::of($dom->querySelector('.news-article h3')->textContent ?? '')->squish();
+        $title = Str::of($container->querySelector('header h1')->textContent ?? '')->squish()->toString();
+        if ($title === '') {
+            throw new \Exception("Could not find article title: {$context['url']}");
+        }
+        $article->title = $title;
 
         // Key
         $article->key = $context['key'];
@@ -74,43 +90,33 @@ final class Wild implements Parser
         // Author
         $article->author = 'Calgary Wild FC';
 
-        // Image
-        $node = $dom->querySelector('.news-article img');
-        $image = $node
-            ? Str::of($node->getAttribute('src') ?? '')->trim()
-            : Str::of('');
-        if ($image->isNotEmpty()) {
-            $image = $image
+        // Image: the lead image follows the header; its src is site-relative.
+        $src = Str::of($container->querySelector('header ~ img')?->getAttribute('src') ?? '')->trim();
+        $image = $src->isEmpty()
+            ? Str::of('')
+            : $src->when($src->startsWith('/'), fn($s) => $s->prepend('https://www.calgarywildfc.com'))
                 ->prepend("<p><img src=\"")
                 ->append("\" alt=\"{$article->title}\" /></p>\n\n");
+
+        // Summary: the first two paragraphs of the body.
+        $paragraphs = (new Collection($container->querySelectorAll('header ~ div > p')))
+            ->map(fn($p) => Str::of($p->textContent ?? '')->squish()->toString())
+            ->filter()
+            ->take(2);
+        if ($paragraphs->isEmpty()) {
+            throw new \Exception("Could not find article paragraphs: {$context['url']}");
         }
+        $summary = $paragraphs->map(fn(string $p) => "<p>{$p}</p>\n")->implode('');
+        $article->summary = $image->append($summary)->toString();
 
-        // Prepare Summary
-        $nodes = $dom->querySelectorAll('.news-article .rich-text p');
-        $summary = Str::of('');
-
-        // First paragraph
-        if ($p = $nodes->item(0)) {
-            $paragraph = (string) Str::of($p->textContent ?? '')->squish()->prepend('<p>')->append("</p>\n");
-            $summary = $summary->append($paragraph);
+        // Publication Date: the index's timestamp is UTC with an explicit
+        // zone; the article page's own datetime has no zone.
+        $timestamp = $context['date']
+            ?? $container->querySelector('header time[datetime]')?->getAttribute('datetime');
+        if (!$timestamp) {
+            throw new \Exception("Could not find publication date: {$context['url']}");
         }
-
-        // Second paragraph
-        if ($p = $nodes->item(1)) {
-            $paragraph = (string) Str::of($p->textContent ?? '')->squish()->prepend('<p>')->append("</p>\n");
-            $summary = $summary->append($paragraph);
-        }
-
-        $article->summary = $image->isNotEmpty()
-            ? $image->append($summary->toString())->toString()
-            : $summary->toString();
-
-        // Publication Date
-        $node = $dom->querySelector('.news-article div.text-tag');
-        if ($node) {
-            $timestamp = (string) Str::of($node->textContent ?? '')->trim();
-            $article->published_at = new CarbonImmutable($timestamp);
-        }
+        $article->published_at = new CarbonImmutable($timestamp, 'UTC');
 
         return $article;
     }

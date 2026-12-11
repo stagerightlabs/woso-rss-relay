@@ -7,6 +7,7 @@ namespace Relay\Parsing;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Relay\Article;
 use Relay\Sites\HalifaxTides;
@@ -29,6 +30,7 @@ final class Tides implements Parser
     public function entries(Response $response): Collection
     {
         $dom = \Dom\HTMLDocument::createFromString($response->body(), LIBXML_NOERROR);
+        /** @var Collection<int, Entry> $entries */
         $entries = new Collection();
 
         $count = 0;
@@ -48,6 +50,10 @@ final class Tides implements Parser
             }
         }
 
+        if ($entries->isEmpty()) {
+            Log::error("Could not find any Halifax Tides news entries in {$this->target()}");
+        }
+
         return $entries;
     }
 
@@ -63,7 +69,10 @@ final class Tides implements Parser
         $article->site = HalifaxTides::slug();
 
         // Title
-        $article->title = (string) Str::of($dom->querySelector('.news-article h3')->textContent ?? '')->squish();
+        $article->title = Str::of($dom->querySelector('.news-article h3')->textContent ?? '')->squish()->toString();
+        if ($article->title === '') {
+            throw new \Exception("Could not find article title: {$context['url']}");
+        }
 
         // Key
         $article->key = $context['key'];
@@ -85,32 +94,26 @@ final class Tides implements Parser
                 ->append("\" alt=\"{$article->title}\" /></p>\n\n");
         }
 
-        // Prepare Summary
-        $nodes = $dom->querySelectorAll('.news-article .rich-text p');
-        $summary = Str::of('');
-
-        // First paragraph
-        if ($p = $nodes->item(0)) {
-            $paragraph = (string) Str::of($p->textContent ?? '')->squish()->prepend('<p>')->append("</p>\n");
-            $summary = $summary->append($paragraph);
+        // Summary: the first two non-empty paragraphs of the body.
+        $paragraphs = (new Collection($dom->querySelectorAll('.news-article .rich-text p')))
+            ->map(fn($p) => Str::of($p->textContent ?? '')->squish()->toString())
+            ->filter()
+            ->take(2);
+        if ($paragraphs->isEmpty()) {
+            throw new \Exception("Could not find article paragraphs: {$context['url']}");
         }
-
-        // Second paragraph
-        if ($p = $nodes->item(1)) {
-            $paragraph = (string) Str::of($p->textContent ?? '')->squish()->prepend('<p>')->append("</p>\n");
-            $summary = $summary->append($paragraph);
-        }
+        $summary = $paragraphs->map(fn(string $p) => "<p>{$p}</p>\n")->implode('');
 
         $article->summary = $image->isNotEmpty()
-            ? $image->append($summary->toString())->toString()
-            : $summary->toString();
+            ? $image->append($summary)->toString()
+            : $summary;
 
-        // Publication Date
-        $node = $dom->querySelector('.news-article div.text-tag');
-        if ($node) {
-            $timestamp = (string) Str::of($node->textContent ?? '')->trim();
-            $article->published_at = new CarbonImmutable($timestamp);
+        // Publication Date: "December 10, 2026", with no time or zone
+        $timestamp = Str::of($dom->querySelector('.news-article div.text-tag')->textContent ?? '')->squish()->toString();
+        if ($timestamp === '') {
+            throw new \Exception("Could not find publication date: {$context['url']}");
         }
+        $article->published_at = new CarbonImmutable($timestamp, 'UTC');
 
 
         return $article;

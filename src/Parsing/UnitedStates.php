@@ -7,6 +7,7 @@ namespace Relay\Parsing;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Support\Uri;
 use Relay\Article;
@@ -24,10 +25,13 @@ final class UnitedStates implements Parser
 
     /**
      * Parse the entries from the response.
+     *
+     * @return Collection<array-key, Entry>
      */
     public function entries(Response $response): Collection
     {
         $dom = \Dom\HTMLDocument::createFromString($response->body(), LIBXML_NOERROR);
+        /** @var Collection<int, Entry> $entries */
         $entries = new Collection();
         $base = Uri::of($this->target());
 
@@ -39,11 +43,18 @@ final class UnitedStates implements Parser
             $entries->push(new Entry($url, $key, ['url' => $url, 'key' => $key]));
         }
 
+        if ($entries->isEmpty()) {
+            Log::error("Could not find any US Soccer story cards in {$this->target()}");
+        }
+
         return $entries;
     }
 
     /**
      * Parse the article from the response.
+     *
+     * The site uses CSS modules, so class names carry a build hash
+     * ("P1Story_wrap__PSpnZ"); match on the stable prefix instead.
      */
     public function article(Response $response, array $context = []): Article
     {
@@ -53,54 +64,44 @@ final class UnitedStates implements Parser
         $article->key = $context['key'];
         $article->link = $context['url'];
         $article->author = 'US Soccer';
-        $article->title = (string) Str::of($dom->querySelector('.P1Story_wrap__PSpnZ h1')->textContent ?? '')->squish();
 
-        // Summary
-        $article->summary = (string) Str::of($dom->querySelector('.P1Story_wrap__PSpnZ span')->textContent ?? '')->squish();
+        // Title
+        $article->title = Str::of($dom->querySelector('[class*="P1Story_wrap__"] h1')->textContent ?? '')->squish()->toString();
+        if ($article->title === '') {
+            throw new \Exception("Could not find article title: {$context['url']}");
+        }
 
         // Image
-        $node = $dom->querySelector('.P1Story_desktopImageContainer__YRc1m figure img');
-        $image = $node
-            ? Str::of($node->getAttribute('src') ?? '')->trim()
-            : Str::of('');
+        $node = $dom->querySelector('[class*="P1Story_desktopImageContainer__"] figure img');
+        $image = Str::of($node?->getAttribute('src') ?? '')->trim();
         if ($image->isNotEmpty()) {
             $image = $image
                 ->prepend("<p><img src=\"")
                 ->append("\" alt=\"{$article->title}\" /></p>\n\n");
         }
 
-        // Prepare Summary
-        $nodes = $dom->querySelectorAll('.TextBlock_container__kb82B div p');
-        $summary = Str::of('');
-
-        // First paragraph
-        if ($p = $nodes->item(0)) {
-            $paragraph = (string) Str::of($p->textContent ?? '')->squish()->prepend('<p>')->append("</p>\n");
-            $summary = $summary->append($paragraph);
+        // Summary: the first three non-empty paragraphs of the body. Older
+        // stories wrap the body in a TextBlock; newer ones don't, but both
+        // use a single .prose container.
+        $paragraphs = (new Collection($dom->querySelectorAll('.prose p')))
+            ->map(fn($p) => Str::of($p->textContent ?? '')->squish()->toString())
+            ->filter()
+            ->take(3);
+        if ($paragraphs->isEmpty()) {
+            throw new \Exception("Could not find article paragraphs: {$context['url']}");
         }
-
-        // Second paragraph
-        if ($p = $nodes->item(1)) {
-            $paragraph = (string) Str::of($p->textContent ?? '')->squish()->prepend('<p>')->append("</p>\n");
-            $summary = $summary->append($paragraph);
-        }
-
-        // Third paragraph
-        if ($p = $nodes->item(2)) {
-            $paragraph = (string) Str::of($p->textContent ?? '')->squish()->prepend('<p>')->append("</p>\n");
-            $summary = $summary->append($paragraph);
-        }
+        $summary = $paragraphs->map(fn(string $p) => "<p>{$p}</p>\n")->implode('');
 
         $article->summary = $image->isNotEmpty()
-            ? $image->append($summary->toString())->toString()
-            : $summary->toString();
+            ? $image->append($summary)->toString()
+            : $summary;
 
-        // Publication Date
-        $node = $dom->querySelector('.P1Story_meta__GrYkU time');
-        if ($node) {
-            $timestamp = (string) Str::of($node->textContent ?? '')->trim();
-            $article->published_at = new CarbonImmutable($timestamp);
+        // Publication Date: "December 10, 2026", with no time or zone
+        $timestamp = Str::of($dom->querySelector('[class*="P1Story_meta__"] time')->textContent ?? '')->squish()->toString();
+        if ($timestamp === '') {
+            throw new \Exception("Could not find publication date: {$context['url']}");
         }
+        $article->published_at = new CarbonImmutable($timestamp, 'UTC');
 
         return $article;
     }

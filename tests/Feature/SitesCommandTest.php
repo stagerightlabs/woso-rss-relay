@@ -28,7 +28,8 @@ class SitesCommandTest extends TestCase
         Artisan::call('relay:sites');
         $output = Artisan::output();
 
-        $this->assertMatchesRegularExpression('/\|\s+us-soccer\s+\|\s+none\s+\|/', $output);
+        $this->assertMatchesRegularExpression('/\|\s+denver-summit\s+\|\s+none\s+\|/', $output);
+        $this->assertMatchesRegularExpression('/\|\s+us-soccer\s+\|\s+parser\s+\|\s+UnitedStates\s+\|/', $output);
         $this->assertMatchesRegularExpression('/\|\s+portland-thorns\s+\|\s+parser\s+\|\s+Thorns\s+\|/', $output);
         $this->assertMatchesRegularExpression('/\|\s+bayfc\s+\|\s+rss\s+\|\s+\|\s+https:\/\/bayfc\.com\/feed\/\s+\|/', $output);
     }

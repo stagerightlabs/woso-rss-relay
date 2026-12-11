@@ -44,31 +44,50 @@ final class Nwsl implements Parser
         $article = new Article();
         $article->site = NwslSite::slug();
         $article->key = Arr::get($json, '_entityId');
-        $article->title = Arr::get($json, 'title');
+        $article->title = $this->clean(Arr::get($json, 'title'));
+        if ($article->title === '') {
+            throw new \Exception('Could not find article title: ' . Arr::get($json, 'slug'));
+        }
         $article->link = 'https://www.nwslsoccer.com/news/' . Arr::get($json, 'slug');
         $article->author = Arr::get($json, 'fields.author');
-        $article->summary = Arr::get($json, 'summary');
+        $article->summary = $this->clean(Arr::get($json, 'summary'));
+        // Articles are split into markdown sections around embeds (tweets,
+        // tables, videos); keep every section, in order, and drop the embeds.
         $content = (new Collection(Arr::get($json, 'parts')))
-            ->filter(fn($part) => $part['type'] == 'markdown')
-            ->sort(fn($a, $b) => strlen($b['content']) <=> strlen($a['content']))
-            ->first();
-        $content = Str::of($content['content'] ?? '')->markdown(['html_input' => 'strip']);
+            ->filter(fn($part) => $part['type'] == 'markdown' && is_string($part['content'] ?? null))
+            ->map(fn($part) => trim($part['content']))
+            ->filter()
+            ->implode("\n\n");
+        $content = Str::of($content)->markdown(['html_input' => 'strip']);
         if ($image = $this->image(Arr::get($json, 'thumbnail.thumbnailUrl'), $article->title)) {
             $content = $content->prepend($image);
         }
         $article->content = $content->toString();
         $publishedAt = Arr::get($json, 'contentDate');
-        $article->published_at = $publishedAt ? new CarbonImmutable($publishedAt) : null;
+        if (!is_string($publishedAt) || $publishedAt === '') {
+            throw new \Exception('Could not find publication date: ' . Arr::get($json, 'slug'));
+        }
+        $article->published_at = new CarbonImmutable($publishedAt);
 
         return $article;
     }
 
     /**
+     * Trim whitespace, including zero-width spaces, from the ends of a value.
+     */
+    private function clean(mixed $value): string
+    {
+        return Str::of(is_string($value) ? $value : '')
+            ->replaceMatches('/^[\s\x{200B}\x{FEFF}]+|[\s\x{200B}\x{FEFF}]+$/u', '')
+            ->toString();
+    }
+
+    /**
      * Prepare an image URL for the article.
      */
-    private function image(string $thumbnail, string $alt): ?string
+    private function image(?string $thumbnail, string $alt): ?string
     {
-        $parts = explode("/prd/", $thumbnail);
+        $parts = explode("/prd/", $thumbnail ?? "");
 
         if (count($parts) == 1) {
             return null;

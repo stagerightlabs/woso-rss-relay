@@ -88,9 +88,11 @@ final class CalgaryWild implements Site
 
     /**
      * The YouTube RSS feed URL.
+     *
+     * @phpstan-ignore return.unusedType
      */
     public function youtube(): ?string
     {
-        return null;
+        return 'https://www.youtube.com/feeds/videos.xml?channel_id=UCLrJrC-AGzxoQ1dol424MqQ';
     }
 }

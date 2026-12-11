@@ -69,7 +69,7 @@ final class ChicagoStars implements Site
      */
     public function rss(): ?string
     {
-        return 'https://chicagoredstars.com/feed/';
+        return 'https://chicagostars.com/feed/';
     }
 
     /**
