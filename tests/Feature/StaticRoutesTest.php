@@ -22,6 +22,8 @@ class StaticRoutesTest extends TestCase
         $response->assertOk();
         $this->assertStringContainsString('public', $response->headers->get('Cache-Control'));
         $this->assertStringContainsString('max-age=14400', $response->headers->get('Cache-Control'));
+        $this->assertStringContainsString('stale-while-revalidate=86400', $response->headers->get('Cache-Control'));
+        $this->assertStringContainsString('stale-if-error=86400', $response->headers->get('Cache-Control'));
         $this->assertNotNull($response->headers->get('ETag'));
     }
 
@@ -105,5 +107,16 @@ class StaticRoutesTest extends TestCase
         $response = $this->get('/feed/not-a-real-site');
 
         $this->assertStringNotContainsString('max-age=14400', (string) $response->headers->get('Cache-Control'));
+    }
+
+    public function test_unknown_feeds_are_cached_briefly(): void
+    {
+        $this->app['env'] = 'production';
+
+        $response = $this->get('/feed/not-a-real-site');
+
+        $response->assertNotFound();
+        $this->assertStringContainsString('public', $response->headers->get('Cache-Control'));
+        $this->assertStringContainsString('max-age=60', $response->headers->get('Cache-Control'));
     }
 }

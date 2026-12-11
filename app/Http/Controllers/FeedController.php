@@ -26,8 +26,17 @@ class FeedController extends Controller
             ->take(20)
             ->get();
 
-        return response((new Atom($site, $articles))->__toString(), 200, [
+        $response = response((new Atom($site, $articles))->__toString(), 200, [
             'Content-Type' => 'text/xml',
         ]);
+
+        // Matches the feed's <updated> value. Removals do not move the newest
+        // article date, so this can lag one; the ETag still changes and removals
+        // are followed by a cache purge.
+        if ($articles->isNotEmpty()) {
+            $response->setLastModified($articles->pluck('published_at')->max());
+        }
+
+        return $response;
     }
 }
