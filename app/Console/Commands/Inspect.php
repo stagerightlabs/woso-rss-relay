@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Console\Concerns\ReportsProblems;
 use App\Console\Concerns\ResolvesSite;
 use Illuminate\Console\Command;
 use Illuminate\Http\Client\Factory;
@@ -12,10 +13,10 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Relay\Article;
 use Relay\Parsing\Entry;
-use Symfony\Component\Console\Formatter\OutputFormatter;
 
 final class Inspect extends Command
 {
+    use ReportsProblems;
     use ResolvesSite;
 
     /**
@@ -38,13 +39,6 @@ final class Inspect extends Command
      * How close to "now" a publication date can be before it looks like a fallback.
      */
     private const FALLBACK_WINDOW_MINUTES = 5;
-
-    /**
-     * Problems found while inspecting the site.
-     *
-     * @var list<string>
-     */
-    private array $warnings = [];
 
     public function __construct(private Factory $http)
     {
@@ -180,49 +174,5 @@ final class Inspect extends Command
         } elseif ($article->published_at->diffInMinutes(now(), true) < self::FALLBACK_WINDOW_MINUTES) {
             $this->warning('The publication date is within ' . self::FALLBACK_WINDOW_MINUTES . ' minutes of now, so it may be a fallback.');
         }
-    }
-
-    /**
-     * Print a section heading with the URL being fetched.
-     */
-    private function heading(string $title, string $url): void
-    {
-        $this->newLine();
-        $this->line("<options=bold>{$title}</> " . OutputFormatter::escape($url));
-    }
-
-    /**
-     * Print a labelled value, escaping any markup it contains.
-     */
-    private function detail(string $label, string $value): void
-    {
-        $this->line(sprintf('  <fg=gray>%-10s</> %s', $label, OutputFormatter::escape($value)));
-    }
-
-    /**
-     * Record and print a problem.
-     */
-    private function warning(string $message): void
-    {
-        $this->warnings[] = $message;
-        $this->line('  <fg=yellow>! ' . OutputFormatter::escape($message) . '</>');
-    }
-
-    /**
-     * Summarise the warnings and choose the exit code.
-     */
-    private function finish(): int
-    {
-        $this->newLine();
-
-        if ($this->warnings === []) {
-            $this->components->success('No problems found.');
-
-            return self::SUCCESS;
-        }
-
-        $this->components->warn(count($this->warnings) . ' ' . Str::plural('problem', count($this->warnings)) . ' found.');
-
-        return self::FAILURE;
     }
 }
