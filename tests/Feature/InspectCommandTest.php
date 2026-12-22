@@ -145,7 +145,7 @@ class InspectCommandTest extends TestCase
     public function it_accepts_a_plain_text_summary_without_an_image()
     {
         Http::fake([
-            'www.nwslsoccer.com/*' => Http::response($this->stub('nwsl.json')),
+            'dapi.nwslsoccer.com/v2/content/en-us/sel-latest-news' => Http::response($this->stub('nwsl.json')),
             'dapi.nwslsoccer.com/*' => Http::response($this->stub('nwsl-article.json')),
         ]);
 

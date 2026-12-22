@@ -24,6 +24,7 @@ class NwslTest extends TestCase
         $response = Http::get($parser->target());
         $entries = $parser->entries($response);
 
+        $this->assertEquals('https://dapi.nwslsoccer.com/v2/content/en-us/sel-latest-news', $parser->target());
         $this->assertCount(25, $entries);
         $this->assertEquals('https://dapi.nwslsoccer.com/v2/content/en-us/stories/columbus-flight-18th-nwsl-club-reveals-name-crest-and-colors', $entries->first()->url);
         $this->assertEquals('08921e46-12b7-4177-8bfc-b4ff8f6dda40', $entries->first()->key);
@@ -49,7 +50,7 @@ class NwslTest extends TestCase
         $this->assertEquals('2026-12-09 14:28:51', $article->published_at->utc()->format('Y-m-d H:i:s'));
 
         $this->assertStringContainsString("<p>Columbus, take Flight!</p>\n", $article->content);
-        $this->assertStringContainsString("https://www.nwslsoccer.com/_next/image?url=https%3A%2F%2Fimages.nwslsoccer.com%2Fimage%2Fprivate%2Ft_ratio21_9-size60%2Fprd%2Ftpidzm2t2wwpdchqt6ny&w=1920&q=75", $article->content);
+        $this->assertStringContainsString('<img src="https://images.nwslsoccer.com/image/private/t_ratio21_9-size60/prd/tpidzm2t2wwpdchqt6ny"', $article->content);
     }
 
     #[Test]
