@@ -17,6 +17,18 @@ There are a surprising number of websites in this space that do not offer RSS fe
 
 More...?
 
+## Releases
+
+`CHANGELOG.md` is written by [git-cliff](https://git-cliff.org/) from commit subjects, which are pull request titles, so they follow [Conventional Commits](https://www.conventionalcommits.org/). Releases are named for the day they are made, such as `v2026.12.22`.
+
+```sh
+cargo install git-cliff --locked   # once
+git cliff --unreleased             # preview the next entries
+scripts/release.sh                 # commit them on a release branch
+```
+
+The script prints the commands that push the branch and open the pull request. Keep its title: merging it tags the release and publishes it on GitHub.
+
 ## Content Ownership
 
 The content managed by this project is owned entirely by the third party organizations who originate that content; copyright remains solely with them. Content can be removed at their request.
