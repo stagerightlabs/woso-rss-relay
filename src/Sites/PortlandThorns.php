@@ -95,4 +95,12 @@ final class PortlandThorns implements Site
     {
         return 'https://www.youtube.com/feeds/videos.xml?channel_id=UCI9PsMz4SpETH5MGgYwIdKg';
     }
+
+    /**
+     * Whether to leave the site off the home page.
+     */
+    public function hidden(): bool
+    {
+        return false;
+    }
 }

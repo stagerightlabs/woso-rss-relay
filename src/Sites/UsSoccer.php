@@ -67,4 +67,12 @@ final class UsSoccer implements Site
     {
         return 'https://www.youtube.com/feeds/videos.xml?channel_id=UCk1pcWQ5E19g0Cgp4c1eI1w';
     }
+
+    /**
+     * Whether to leave the site off the home page.
+     */
+    public function hidden(): bool
+    {
+        return false;
+    }
 }

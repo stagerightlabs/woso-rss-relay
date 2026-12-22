@@ -95,4 +95,12 @@ final class HalifaxTides implements Site
     {
         return 'https://www.youtube.com/feeds/videos.xml?channel_id=UC5DhqOS3aj-y1WXgFUO8gXw';
     }
+
+    /**
+     * Whether to leave the site off the home page.
+     */
+    public function hidden(): bool
+    {
+        return false;
+    }
 }

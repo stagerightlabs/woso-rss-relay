@@ -95,4 +95,12 @@ final class MontrealRoses implements Site
     {
         return 'https://www.youtube.com/feeds/videos.xml?channel_id=UCWG1f-mA2JGnR9uRBtmPJ5Q';
     }
+
+    /**
+     * Whether to leave the site off the home page.
+     */
+    public function hidden(): bool
+    {
+        return false;
+    }
 }

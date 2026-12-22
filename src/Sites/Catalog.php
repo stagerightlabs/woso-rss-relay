@@ -66,14 +66,14 @@ final class Catalog
     }
 
     /**
-     * Return a collection of available sites grouped by category.
+     * Return the sites listed on the home page, grouped by category.
      *
      * @return Collection<string,Collection<array-key,Site>>
      */
     public static function grouped(): Collection
     {
         /** @var Collection<string,Collection<array-key,Site>> */
-        $grouped = self::all()->groupBy(fn($site) => $site->category()->value);
+        $grouped = self::all()->reject(fn(Site $site) => $site->hidden())->groupBy(fn($site) => $site->category()->value);
 
         return $grouped->sort()->map(
             fn($sites)

@@ -95,4 +95,12 @@ final class AfcToronto implements Site
     {
         return 'https://www.youtube.com/feeds/videos.xml?channel_id=UC6NS980E7jHrWtvvG1Zbbyw';
     }
+
+    /**
+     * Whether to leave the site off the home page.
+     */
+    public function hidden(): bool
+    {
+        return false;
+    }
 }

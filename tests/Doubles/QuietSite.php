@@ -62,4 +62,12 @@ final class QuietSite implements Site
     {
         return 'https://www.youtube.com/feeds/videos.xml?channel_id=quiet';
     }
+
+    /**
+     * Whether to leave the site off the home page.
+     */
+    public function hidden(): bool
+    {
+        return false;
+    }
 }

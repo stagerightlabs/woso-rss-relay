@@ -89,4 +89,12 @@ final class AngelCity implements Site
     {
         return 'https://www.youtube.com/feeds/videos.xml?channel_id=UCmL3eLNeL2Ux5hh5tUHLzng';
     }
+
+    /**
+     * Whether to leave the site off the home page.
+     */
+    public function hidden(): bool
+    {
+        return false;
+    }
 }

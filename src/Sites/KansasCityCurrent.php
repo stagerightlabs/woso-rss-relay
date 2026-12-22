@@ -93,4 +93,12 @@ final class KansasCityCurrent implements Site
     {
         return 'https://www.youtube.com/feeds/videos.xml?channel_id=UCBAiCRwZO9oysnXP4125xow';
     }
+
+    /**
+     * Whether to leave the site off the home page.
+     */
+    public function hidden(): bool
+    {
+        return false;
+    }
 }

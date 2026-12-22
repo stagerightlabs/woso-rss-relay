@@ -89,4 +89,12 @@ final class SanDiegoWave implements Site
     {
         return 'https://www.youtube.com/feeds/videos.xml?channel_id=UCrYvZ78qIaVZJY9BVexw8bw';
     }
+
+    /**
+     * Whether to leave the site off the home page.
+     */
+    public function hidden(): bool
+    {
+        return false;
+    }
 }
