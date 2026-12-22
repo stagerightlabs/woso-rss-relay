@@ -17,22 +17,17 @@
             them here.
         </p>
         <p class="mb-4">
-            Sites with existing feeds are included in the index as well. My hope
-            is to make this a general hub for WoSo RSS feeds. Feel free to send
-            me ideas or requests for new feeds; the best way to reach me is ryan
-            at stagerightlabs dot com.
+            Want a site added? Found a broken feed?
+            <a
+                href="https://github.com/stagerightlabs/woso-rss-relay/issues/new/choose"
+                target="_blank"
+                class="underline"
+            >
+                Open an issue on GitHub</a
+            >. If you don't use GitHub, email ryan at stagerightlabs dot com.
+            Sites with existing feeds are listed in the directory as well; my
+            hope is that this can be an ongoing resource for WoSo RSS content.
         </p>
-        <p class="mb-4">
-            Note: At the moment the relay is only aggregating english language
-            content.
-        </p>
-        <p class="mb-4">
-            This is a work in progress. More sites will be added in the future:
-        </p>
-        <ul class="mb-4 ml-4 list-inside list-disc">
-            <li>Podcasts</li>
-            <li>More...?</li>
-        </ul>
         <p class="mb-4">
             Follow updates here:
             <a href="{{ route("updates") }}">{{ route("updates") }}</a>

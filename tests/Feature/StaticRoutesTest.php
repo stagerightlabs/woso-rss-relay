@@ -8,6 +8,13 @@ use Tests\TestCase;
 
 class StaticRoutesTest extends TestCase
 {
+    public function test_the_about_page_links_to_the_issue_forms(): void
+    {
+        $this->get('/about')
+            ->assertOk()
+            ->assertSee('href="https://github.com/stagerightlabs/woso-rss-relay/issues/new/choose"', false);
+    }
+
     public function test_static_routes_do_not_use_the_session(): void
     {
         $this->get('/about')->assertOk()->assertCookieMissing('laravel_session');

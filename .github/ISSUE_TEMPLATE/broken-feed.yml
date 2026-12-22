@@ -1,0 +1,19 @@
+name: Broken feed
+description: Report a feed that is missing articles or showing them wrong
+title: "Broken feed: "
+labels: ["bug"]
+body:
+  - type: input
+    id: feed
+    attributes:
+      label: Which feed?
+      description: The feed URL, or the name of the site.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What's wrong?
+      description: For example, a missing article, a broken image or a wrong date. Links help.
+    validations:
+      required: true
