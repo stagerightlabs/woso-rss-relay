@@ -1,0 +1,47 @@
+# Settings for git-cliff, which writes CHANGELOG.md from the commits on main.
+# Squash merges use the pull request title as the commit subject.
+# Releases are tagged by date: vYYYY.MM.DD, then .2, .3 for later ones that day.
+
+[changelog]
+header = "# Changelog\n"
+body = """
+
+{% if version %}## {{ version }}{% else %}## Unreleased{% endif %}
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | striptags | trim }}
+
+{% for commit in commits -%}
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}\
+{% if commit.breaking %}**Breaking:** {% endif %}\
+{{ commit.message | split(pat="\n") | first | trim }}
+{% endfor -%}
+{% endfor -%}
+"""
+trim = true
+postprocessors = [
+    { pattern = '\(#([0-9]+)\)', replace = "([#${1}](https://github.com/stagerightlabs/woso-rss-relay/pull/${1}))" },
+]
+
+[git]
+conventional_commits = true
+# Keep a badly titled commit, under "Other", instead of dropping it silently.
+filter_unconventional = false
+# A breaking change is listed even when its type is skipped below.
+protect_breaking_commits = true
+tag_pattern = '^v[0-9]{4}\.[0-9]{2}\.[0-9]{2}(\.[0-9]+)?$'
+sort_commits = "newest"
+# The numbers set the order of the groups and are not printed.
+commit_parsers = [
+    { message = "^feat", group = "<!-- 0 -->Features" },
+    { message = "^fix", group = "<!-- 1 -->Bug Fixes" },
+    # Above the rule that skips chores, so that security updates are listed.
+    { message = "^chore.*[Ss]ecurity", group = "<!-- 2 -->Security" },
+    { message = "^perf", group = "<!-- 3 -->Performance" },
+    { message = "^refactor", group = "<!-- 4 -->Refactoring" },
+    { message = "^docs", group = "<!-- 5 -->Documentation" },
+    { message = '^(style|test|chore|ci|build)(\(.+\))?!:', group = "<!-- 6 -->Other" },
+    { message = "^(style|test|chore|ci|build)", skip = true },
+    # Dependabot's titles from before they were made conventional.
+    { message = "^Bump ", skip = true },
+    { message = ".*", group = "<!-- 6 -->Other" },
+]
