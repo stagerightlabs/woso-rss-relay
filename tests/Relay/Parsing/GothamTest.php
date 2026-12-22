@@ -62,7 +62,8 @@ class GothamTest extends TestCase
         $this->assertEquals('this-is-a-key', $article->key);
         $this->assertEquals('Midfielder Talia Sommer Signs Contract Extension with Gotham FC', $article->title);
         $this->assertEquals('http://example.com/path/to/article', $article->link);
-        $this->assertEquals($summary, $article->summary);
+        $this->assertStringStartsWith('<p><img src="https://cdn.sanity.io/images/8mpkhoms/production/0e2bf370d296ecbbb336d303e8f690a88b930e95-1320x880.png?w=1200&q=75"', $article->summary);
+        $this->assertStringEndsWith("<p>{$summary}</p>\n", $article->summary);
         $this->assertEquals('Gotham FC', $article->author);
         $this->assertEquals('2026-12-10 14:59:27', $article->published_at->format('Y-m-d H:i:s'));
 

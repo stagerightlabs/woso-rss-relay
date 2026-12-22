@@ -38,7 +38,8 @@ class NwslTest extends TestCase
         $source = new Nwsl();
         $response = Http::get('example.com');
         $article = $source->article($response);
-        $summary = "Columbus, take Flight!\nThe Columbus Flight will join Atlanta City FC in the NWSL in 2028. The 18th NWSL club officially debuted its title, crest, and colors.\nPaying homage to the aviation history of Columbus, the Flight weaves in city and state history while inviting fans to ascend together.";
+        $summary = "<p><img src=\"https://images.nwslsoccer.com/image/private/t_ratio21_9-size60/prd/tpidzm2t2wwpdchqt6ny\" alt=\"COLUMBUS FLIGHT: 18TH NWSL CLUB REVEALS NAME, CREST, AND COLORS\" /></p>\n\n"
+            . "<p>Columbus, take Flight!</p>\n<p>The Columbus Flight will join Atlanta City FC in the NWSL in 2028. The 18th NWSL club officially debuted its title, crest, and colors.</p>\n<p>Paying homage to the aviation history of Columbus, the Flight weaves in city and state history while inviting fans to ascend together.</p>\n";
 
         $this->assertInstanceOf(Article::class, $article);
         $this->assertEquals(NwslSite::slug(), $article->site);
@@ -89,11 +90,13 @@ class NwslTest extends TestCase
             'slug' => 's',
             'title' => 'A title',
             'contentDate' => '2026-12-09T14:28:51.891Z',
+            'summary' => "Goals & <assists>\n\nA second line.",
             'parts' => [['type' => 'markdown', 'content' => 'Body text.']],
         ])]);
 
         $article = (new Nwsl())->article(Http::get('example.com'));
 
         $this->assertEquals("<p>Body text.</p>\n", $article->content);
+        $this->assertEquals("<p>Goals &amp; &lt;assists&gt;</p>\n<p>A second line.</p>\n", $article->summary);
     }
 }

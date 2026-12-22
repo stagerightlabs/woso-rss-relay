@@ -41,7 +41,8 @@ class CourageTest extends TestCase
         $this->assertEquals('116be14d-edf0-4356-90f1-30ca6630aaa7', $article->key);
         $this->assertEquals('Give the Gift of Courage: The 2026 Holiday Gift Guide', $article->title);
         $this->assertEquals('https://www.nccourage.com/news/give-the-gift-of-courage-the-2026-holiday-gift-guide', $article->link);
-        $this->assertStringStartsWith('With the holidays right around the corner', $article->summary);
+        $this->assertStringStartsWith('<p><img src="https://images.nccourage.com/image/private/t_ratio21_9-size60/prd/sl7dnakvmdykq2xwa8e6"', $article->summary);
+        $this->assertStringContainsString('<p>With the holidays right around the corner', $article->summary);
         $this->assertEquals('Tiffany Bediner', $article->author);
         $this->assertEquals('2026-12-21 21:12:05', $article->published_at->utc()->format('Y-m-d H:i:s'));
         $this->assertStringContainsString('<img src="https://images.nccourage.com/image/private/t_ratio21_9-size60/prd/sl7dnakvmdykq2xwa8e6"', $article->content);
