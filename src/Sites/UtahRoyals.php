@@ -93,4 +93,12 @@ final class UtahRoyals implements Site
     {
         return 'https://www.youtube.com/feeds/videos.xml?channel_id=UCN835Di4VgkkjCp3GQ4xLPQ';
     }
+
+    /**
+     * Whether to leave the site off the home page.
+     */
+    public function hidden(): bool
+    {
+        return false;
+    }
 }

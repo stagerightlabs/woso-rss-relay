@@ -95,4 +95,12 @@ final class NorthCarolinaCourage implements Site
     {
         return 'https://www.youtube.com/feeds/videos.xml?channel_id=UC6A1Ay5UQhpBM5iyB6Y-oBg';
     }
+
+    /**
+     * Whether to leave the site off the home page.
+     */
+    public function hidden(): bool
+    {
+        return false;
+    }
 }

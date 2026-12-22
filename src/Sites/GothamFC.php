@@ -95,4 +95,12 @@ final class GothamFC implements Site
     {
         return 'https://www.youtube.com/feeds/videos.xml?channel_id=UCX5SydaP78jaqqcNx9ZrrtQ';
     }
+
+    /**
+     * Whether to leave the site off the home page.
+     */
+    public function hidden(): bool
+    {
+        return false;
+    }
 }

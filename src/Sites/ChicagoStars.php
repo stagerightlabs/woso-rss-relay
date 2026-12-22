@@ -89,4 +89,12 @@ final class ChicagoStars implements Site
     {
         return 'https://www.youtube.com/feeds/videos.xml?channel_id=UCINHu5PX7gxiGRQzRirh2wQ';
     }
+
+    /**
+     * Whether to leave the site off the home page.
+     */
+    public function hidden(): bool
+    {
+        return false;
+    }
 }

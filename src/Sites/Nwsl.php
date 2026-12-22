@@ -95,4 +95,12 @@ final class Nwsl implements Site
     {
         return 'https://www.youtube.com/feeds/videos.xml?channel_id=UCL4xu08EDu0ZFZsBJUB0chw';
     }
+
+    /**
+     * Whether to leave the site off the home page.
+     */
+    public function hidden(): bool
+    {
+        return false;
+    }
 }

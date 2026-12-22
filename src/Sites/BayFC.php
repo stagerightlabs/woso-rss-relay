@@ -89,4 +89,12 @@ final class BayFC implements Site
     {
         return 'https://www.youtube.com/feeds/videos.xml?channel_id=UCsvLm5gNt-FuISeIS0S3AEg';
     }
+
+    /**
+     * Whether to leave the site off the home page.
+     */
+    public function hidden(): bool
+    {
+        return false;
+    }
 }

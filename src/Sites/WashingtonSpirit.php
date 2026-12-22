@@ -89,4 +89,12 @@ final class WashingtonSpirit implements Site
     {
         return 'https://www.youtube.com/feeds/videos.xml?channel_id=UCMlOyKf_b7toiIWFUAQ5ISQ';
     }
+
+    /**
+     * Whether to leave the site off the home page.
+     */
+    public function hidden(): bool
+    {
+        return false;
+    }
 }

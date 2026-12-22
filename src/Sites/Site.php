@@ -55,4 +55,9 @@ interface Site
      * The YouTube RSS feed URL.
      */
     public function youtube(): ?string;
+
+    /**
+     * Whether to leave the site off the home page. Its feeds are unaffected.
+     */
+    public function hidden(): bool;
 }

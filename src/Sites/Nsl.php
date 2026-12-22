@@ -95,4 +95,12 @@ final class Nsl implements Site
     {
         return 'https://www.youtube.com/feeds/videos.xml?channel_id=UCQVAAHTnJv8AwC2fwY_XFbQ';
     }
+
+    /**
+     * Whether to leave the site off the home page.
+     */
+    public function hidden(): bool
+    {
+        return false;
+    }
 }
