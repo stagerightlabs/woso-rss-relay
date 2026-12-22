@@ -93,6 +93,6 @@ final class MontrealRoses implements Site
      */
     public function youtube(): ?string
     {
-        return 'https://www.youtube.com/feeds/videos.xml?channel_id=UCsUj8hWprTuN9eOoShENOQQ';
+        return 'https://www.youtube.com/feeds/videos.xml?channel_id=UCWG1f-mA2JGnR9uRBtmPJ5Q';
     }
 }
