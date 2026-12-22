@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Console\Concerns\ReportsProblems;
+use App\Console\Concerns\ResolvesBaseUrl;
 use App\Console\Concerns\ResolvesSite;
 use Illuminate\Console\Command;
 use Illuminate\Http\Client\ConnectionException;
@@ -17,6 +18,7 @@ use Relay\Sites\Catalog;
 final class Routes extends Command
 {
     use ReportsProblems;
+    use ResolvesBaseUrl;
     use ResolvesSite;
 
     /**
@@ -62,8 +64,11 @@ final class Routes extends Command
      */
     public function handle(): int
     {
-        $base = $this->baseUrl();
+        $url = $this->requestedUrl();
+        $base = $this->baseUrl($url);
         if ($base === null) {
+            $this->components->error("'{$url}' is not a valid http(s) URL.");
+
             return self::FAILURE;
         }
 
@@ -86,25 +91,6 @@ final class Routes extends Command
         )->implode(', '));
 
         return $this->finish();
-    }
-
-    /**
-     * Resolve and validate the base URL.
-     */
-    private function baseUrl(): ?string
-    {
-        $url = $this->option('url');
-        $url = is_string($url) && $url !== '' ? $url : (string) config('app.url');
-
-        $scheme = parse_url($url, PHP_URL_SCHEME);
-        $host = parse_url($url, PHP_URL_HOST);
-        if (!in_array($scheme, ['http', 'https'], true) || !is_string($host) || $host === '') {
-            $this->components->error("'{$url}' is not a valid http(s) URL.");
-
-            return null;
-        }
-
-        return rtrim($url, '/');
     }
 
     /**
