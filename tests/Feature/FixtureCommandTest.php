@@ -50,7 +50,7 @@ class FixtureCommandTest extends TestCase
     public function it_saves_json_fixtures()
     {
         Http::fake([
-            'www.nwslsoccer.com/*' => Http::response($this->stub('nwsl.json'), 200, ['Content-Type' => 'application/json; charset=utf-8']),
+            'dapi.nwslsoccer.com/v2/content/en-us/sel-latest-news' => Http::response($this->stub('nwsl.json'), 200, ['Content-Type' => 'application/json; charset=utf-8']),
             'dapi.nwslsoccer.com/*' => Http::response($this->stub('nwsl-article.json'), 200, ['Content-Type' => 'application/json; charset=utf-8']),
         ]);
 

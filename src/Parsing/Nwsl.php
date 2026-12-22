@@ -19,7 +19,7 @@ final class Nwsl implements Parser
      */
     public function target(): string
     {
-        return 'https://www.nwslsoccer.com/api/dapi/selection/latest-news';
+        return 'https://dapi.nwslsoccer.com/v2/content/en-us/sel-latest-news';
     }
 
     /**
@@ -97,7 +97,7 @@ final class Nwsl implements Parser
             return null;
         }
 
-        return Str::of('https://www.nwslsoccer.com/_next/image?url=https%3A%2F%2Fimages.nwslsoccer.com%2Fimage%2Fprivate%2Ft_ratio21_9-size60%2Fprd%2F[STORAGE]&w=1920&q=75')
+        return Str::of('https://images.nwslsoccer.com/image/private/t_ratio21_9-size60/prd/[STORAGE]')
             ->replace('[STORAGE]', $parts[1])
             ->prepend("<p><img src=\"")
             ->append("\" alt=\"{$alt}\" /></p>\n\n")
