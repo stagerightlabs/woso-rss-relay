@@ -1,15 +1,31 @@
 @extends("layout")
 
+@section("header")
+    <p
+        class="text-4xl leading-none font-extrabold uppercase font-stretch-[62%]"
+    >
+        <a href="{{ route("home") }}">
+            WoSo <span class="text-accent">RSS</span> Relay
+        </a>
+    </p>
+@endsection
+
 @section("content")
-    <x-card class="mx-2 my-8 md:mx-auto md:max-w-4xl">
-        <header class="mb-4 sm:mb-0 sm:flex sm:justify-between">
-            <h1 class="mb-4 text-xl">WoSo RSS Relay</h1>
+    <article class="mx-auto mt-11 max-w-[65ch] text-lg">
+        <div
+            class="mb-5 flex flex-wrap items-baseline justify-between gap-3 border-b-2 border-ink pb-1.5"
+        >
+            <h1
+                class="text-2xl font-bold tracking-wide uppercase font-stretch-[70%]"
+            >
+                About
+            </h1>
             @if (config("relay.release_date") && config("relay.release_commit"))
-                <aside>
+                <aside class="text-sm text-quiet">
                     v{{ \Carbon\Carbon::createFromTimeString(config("relay.release_date"))->format("Ymd") }} &bull; {{ config("relay.release_commit") }}
                 </aside>
             @endif
-        </header>
+        </div>
         <p class="mb-4">
             There are a surprising number of websites in the Women's Football
             space that do not offer RSS feeds. As a proponent of RSS I thought
@@ -21,33 +37,22 @@
             <a
                 href="https://github.com/stagerightlabs/woso-rss-relay/issues/new/choose"
                 target="_blank"
-                class="underline"
+                class="text-accent underline underline-offset-4"
             >
                 Open an issue on GitHub</a
             >. If you don't use GitHub, email ryan at stagerightlabs dot com.
             Sites with existing feeds are listed in the directory as well; my
             hope is that this can be an ongoing resource for WoSo RSS content.
         </p>
-        <p class="mb-8">
-            The WoSo RSS relay is a resource for fans built by a fan. Original
-            copyrights remain with their owners.
+        <p class="mt-8 border-l-[6px] border-accent pl-4">
+            <span
+                class="block text-2xl leading-tight font-bold font-stretch-[70%]"
+            >
+                The WoSo RSS relay is a resource for fans built by a fan.
+            </span>
+            <span class="mt-1 block text-sm text-quiet">
+                Original copyrights remain with their owners.
+            </span>
         </p>
-        <div class="sm:flex sm:justify-around">
-            <a
-                href="{{ route("home") }}"
-                class="mx-auto mb-4 flex items-center justify-center rounded-sm bg-slate-200 p-2 text-center hover:bg-slate-300 sm:mb-0 sm:w-1/3 dark:bg-slate-600 dark:hover:bg-slate-500"
-            >
-                <x-icons.arrow-left class="mr-2 hidden h-5 w-5 sm:block" />
-                Back to RSS Feeds
-            </a>
-            <a
-                href="https://github.com/stagerightlabs/woso-rss-relay/"
-                target="_blank"
-                class="mx-auto flex items-center justify-center rounded-sm bg-slate-200 p-2 text-center hover:bg-slate-300 sm:w-1/3 dark:bg-slate-600 dark:hover:bg-slate-500"
-            >
-                <x-icons.github class="mr-2 hidden h-5 w-5 sm:block" />
-                View on GitHub
-            </a>
-        </div>
-    </x-card>
+    </article>
 @endsection

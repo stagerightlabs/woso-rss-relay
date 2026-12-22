@@ -4,5 +4,11 @@
     "name": "app",
     "src": "resources/css/app.css",
     "isEntry": true
+  },
+  "resources/js/app.js": {
+    "file": "assets/app-stub.js",
+    "name": "app",
+    "src": "resources/js/app.js",
+    "isEntry": true
   }
 }
