@@ -142,15 +142,17 @@ class InspectCommandTest extends TestCase
     }
 
     #[Test]
-    public function it_accepts_a_plain_text_summary_without_an_image()
+    public function it_flags_an_article_without_a_thumbnail()
     {
         Http::fake([
             'dapi.nwslsoccer.com/v2/content/en-us/sel-latest-news' => Http::response($this->stub('nwsl.json')),
-            'dapi.nwslsoccer.com/*' => Http::response($this->stub('nwsl-article.json')),
+            'dapi.nwslsoccer.com/*' => Http::response(
+                ['thumbnail' => null] + json_decode($this->stub('nwsl-article.json'), true),
+            ),
         ]);
 
         $this->artisan('relay:inspect', ['site' => 'nwsl'])
-            ->doesntExpectOutputToContain('The summary has no image.')
-            ->assertSuccessful();
+            ->expectsOutputToContain('The summary has no image.')
+            ->assertFailed();
     }
 }

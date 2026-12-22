@@ -81,7 +81,6 @@ abstract class Dapi implements Parser
         }
         $article->link = "https://{$this->host()}/news/" . Arr::get($json, 'slug');
         $article->author = Arr::get($json, 'fields.author') ?: $this->defaultAuthor();
-        $article->summary = $this->clean(Arr::get($json, 'summary'));
         // Articles are split into markdown sections around embeds (tweets,
         // tables, videos); keep every section, in order, and drop the embeds.
         $content = (new Collection(Arr::get($json, 'parts')))
@@ -90,10 +89,10 @@ abstract class Dapi implements Parser
             ->filter()
             ->implode("\n\n");
         $content = Str::of($content)->markdown(['html_input' => 'strip']);
-        if ($image = $this->image(Arr::get($json, 'thumbnail.templateUrl'), $article->title)) {
-            $content = $content->prepend($image);
-        }
-        $article->content = $content->toString();
+        $image = $this->image(Arr::get($json, 'thumbnail.templateUrl'), $article->title) ?? '';
+        $article->content = $image . $content;
+        // The feeds serve only the summary, so it leads with the image too.
+        $article->summary = $image . $this->paragraphs(Arr::get($json, 'summary'));
         $publishedAt = Arr::get($json, 'contentDate');
         if (!is_string($publishedAt) || $publishedAt === '') {
             throw new \Exception('Could not find publication date: ' . Arr::get($json, 'slug'));
@@ -111,6 +110,18 @@ abstract class Dapi implements Parser
         return Str::of(is_string($value) ? $value : '')
             ->replaceMatches('/^[\s\x{200B}\x{FEFF}]+|[\s\x{200B}\x{FEFF}]+$/u', '')
             ->toString();
+    }
+
+    /**
+     * Turn each line of a plain text value into a paragraph.
+     */
+    private function paragraphs(mixed $value): string
+    {
+        return (new Collection(preg_split('/\R/u', $this->clean($value)) ?: []))
+            ->map(fn(string $line) => $this->clean($line))
+            ->filter()
+            ->map(fn(string $line) => '<p>' . e($line, false) . "</p>\n")
+            ->implode('');
     }
 
     /**

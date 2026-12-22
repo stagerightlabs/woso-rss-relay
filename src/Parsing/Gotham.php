@@ -181,26 +181,22 @@ final class Gotham implements Parser
                 ->squish()
                 ->toString();
         })->implode("\n");
-        if ($image->length() > 0) {
-            $tag = $image
+        $tag = $image->length() > 0
+            ? $image
                 ->prepend("<p><img src=\"")
                 ->append("\" alt=\"{$article->title}\" /></p>\n\n")
-                ->toString();
-
-            $content = $tag . $content;
-        }
-        $article->content = $content;
+                ->toString()
+            : '';
+        $article->content = $tag . $content;
 
         // Summary
         $summary = $paragraphs->item(0);
         if (!$summary) {
             throw new \Exception('Could not find summary content');
         }
-        $article->summary = Str::of($summary->textContent ?? '')
-            ->replaceMatches('/class=".*?"/i', '')
-            ->replaceMatches('/style=".*?"/i', '')
-            ->squish()
-            ->toString();
+        // The feeds serve only the summary, so it leads with the image too.
+        $lead = e(Str::of($summary->textContent ?? '')->squish()->toString(), false);
+        $article->summary = "{$tag}<p>{$lead}</p>\n";
 
         $article->published_at = new CarbonImmutable($context['date']);
 
