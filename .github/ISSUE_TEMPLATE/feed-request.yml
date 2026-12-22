@@ -1,0 +1,38 @@
+name: Feed request
+description: Ask for a site to be added to the relay
+title: "Feed request: "
+labels: ["enhancement"]
+body:
+  - type: input
+    id: site
+    attributes:
+      label: Site name
+      placeholder: e.g. the club, league or publication
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: News page URL
+      description: The page that lists the site's articles.
+      placeholder: https://
+    validations:
+      required: true
+  - type: input
+    id: league
+    attributes:
+      label: League or team
+  - type: dropdown
+    id: existing-feed
+    attributes:
+      label: Does the site already have an RSS feed?
+      options:
+        - "No"
+        - "Yes"
+        - I don't know
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else?
