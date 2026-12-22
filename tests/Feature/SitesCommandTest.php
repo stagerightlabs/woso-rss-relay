@@ -7,10 +7,13 @@ namespace Tests\Feature;
 use Illuminate\Support\Facades\Artisan;
 use PHPUnit\Framework\Attributes\Test;
 use Relay\Sites\Catalog;
+use Tests\Concerns\AddsQuietSite;
 use Tests\TestCase;
 
 class SitesCommandTest extends TestCase
 {
+    use AddsQuietSite;
+
     #[Test]
     public function it_lists_every_site()
     {
@@ -28,7 +31,7 @@ class SitesCommandTest extends TestCase
         Artisan::call('relay:sites');
         $output = Artisan::output();
 
-        $this->assertMatchesRegularExpression('/\|\s+denver-summit\s+\|\s+none\s+\|/', $output);
+        $this->assertMatchesRegularExpression('/\|\s+quiet-club\s+\|\s+none\s+\|/', $output);
         $this->assertMatchesRegularExpression('/\|\s+us-soccer\s+\|\s+parser\s+\|\s+UnitedStates\s+\|/', $output);
         $this->assertMatchesRegularExpression('/\|\s+portland-thorns\s+\|\s+parser\s+\|\s+Thorns\s+\|/', $output);
         $this->assertMatchesRegularExpression('/\|\s+bayfc\s+\|\s+rss\s+\|\s+\|\s+https:\/\/bayfc\.com\/feed\/\s+\|/', $output);

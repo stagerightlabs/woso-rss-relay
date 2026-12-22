@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Relay\Sites;
 
 use Relay\Parsing\Parser;
+use Relay\Parsing\Summit;
 
 class DenverSummit implements Site
 {
@@ -40,7 +41,7 @@ class DenverSummit implements Site
 
     public function parser(): ?Parser
     {
-        return null;
+        return new Summit();
     }
 
     /**
@@ -55,7 +56,7 @@ class DenverSummit implements Site
 
     public function relay(): ?string
     {
-        return null;
+        return route('feed', $this->slug());
     }
 
     public function youtube(): ?string

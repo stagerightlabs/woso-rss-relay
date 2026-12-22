@@ -7,10 +7,13 @@ namespace Tests\Feature;
 use Illuminate\Support\Facades\Artisan;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Concerns\AddsQuietSite;
 use Tests\TestCase;
 
 class UrlCommandTest extends TestCase
 {
+    use AddsQuietSite;
+
     private const BASE = 'https://relay.example.test';
 
     private const RSS = 'https://bayfc.com/feed/';
@@ -71,7 +74,7 @@ class UrlCommandTest extends TestCase
 
         $this->assertStringContainsString("portland-thorns\t" . self::BASE . "/feed/portland-thorns\n", $output);
         $this->assertStringContainsString("bayfc\t" . self::RSS . "\n", $output);
-        $this->assertStringNotContainsString('denver-summit', $output);
+        $this->assertStringNotContainsString('quiet-club', $output);
     }
 
     #[Test]
@@ -80,7 +83,7 @@ class UrlCommandTest extends TestCase
         $output = $this->runUrl(['--type' => 'youtube']);
 
         $this->assertStringContainsString("bayfc\t" . self::YOUTUBE . "\n", $output);
-        $this->assertStringContainsString("denver-summit\thttps://www.youtube.com/", $output);
+        $this->assertStringContainsString("quiet-club\thttps://www.youtube.com/", $output);
     }
 
     #[Test]
@@ -119,7 +122,7 @@ class UrlCommandTest extends TestCase
     public static function failures(): array
     {
         return [
-            'no news feed' => [['site' => 'denver-summit'], 'denver-summit has no news feed. Available types: youtube'],
+            'no news feed' => [['site' => 'quiet-club'], 'quiet-club has no news feed. Available types: youtube'],
             'updates has no youtube' => [['site' => 'updates', '--type' => 'youtube'], 'Available types: relay'],
             'unknown site' => [['site' => 'nope'], "Unknown site 'nope'."],
             'unknown type' => [['--type' => 'atom'], "Unknown type 'atom'."],
