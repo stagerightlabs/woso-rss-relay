@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Relay\Sites;
 
+use Relay\Parsing\Courage as CourageParser;
+
 final class NorthCarolinaCourage implements Site
 {
     /**
@@ -56,10 +58,12 @@ final class NorthCarolinaCourage implements Site
 
     /**
      * The parser responsible for reading this site, if applicable.
+     *
+     * @phpstan-ignore return.unusedType
      */
     public function parser(): ?\Relay\Parsing\Parser
     {
-        return null;
+        return new CourageParser();
     }
 
     /**
@@ -74,10 +78,12 @@ final class NorthCarolinaCourage implements Site
 
     /**
      * The relay RSS feed URL.
+     *
+     * @phpstan-ignore return.unusedType
      */
     public function relay(): ?string
     {
-        return null;
+        return route('feed', $this->slug());
     }
 
     /**

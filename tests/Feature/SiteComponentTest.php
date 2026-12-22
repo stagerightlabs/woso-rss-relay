@@ -8,7 +8,6 @@ use PHPUnit\Framework\Attributes\Test;
 use Relay\Sites\AngelCity;
 use Relay\Sites\DenverSummit;
 use Relay\Sites\GothamFC;
-use Relay\Sites\NorthCarolinaCourage;
 use Tests\TestCase;
 
 class SiteComponentTest extends TestCase
@@ -16,12 +15,10 @@ class SiteComponentTest extends TestCase
     #[Test]
     public function it_notes_when_a_club_has_no_news_feed()
     {
-        foreach ([new NorthCarolinaCourage(), new DenverSummit()] as $site) {
-            $this->blade('<x-site :site="$site" />', ['site' => $site])
-                ->assertSee('No news feed')
-                ->assertDontSee('Relay RSS')
-                ->assertSee('YouTube RSS');
-        }
+        $this->blade('<x-site :site="$site" />', ['site' => new DenverSummit()])
+            ->assertSee('No news feed')
+            ->assertDontSee('Relay RSS')
+            ->assertSee('YouTube RSS');
     }
 
     #[Test]
