@@ -32,4 +32,12 @@ class CatalogTest extends TestCase
         $this->assertContains('portland-thorns', $slugs);
         $this->assertContains('us-soccer', $slugs);
     }
+
+    #[Test]
+    public function no_two_sites_share_a_youtube_feed()
+    {
+        $feeds = Catalog::all()->map(fn($site) => $site->youtube())->filter();
+
+        $this->assertSame([], $feeds->duplicates()->values()->all());
+    }
 }
