@@ -233,6 +233,9 @@ importers:
 
   .:
     dependencies:
+      '@fontsource-variable/archivo':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(vite@8.4.2(jiti@2.7.0))
@@ -257,6 +260,9 @@ importers:
         version: 0.8.1(prettier@3.10.2)
 
 packages:
+
+  '@fontsource-variable/archivo@5.3.1':
+    resolution: {integrity: sha512-kslyKExv7f1/M2puYDcNKh7cqWIBkkjKguP4cX2luuXuAW4Ogzz9DFvm6g8p92sozdTBUaxum0KNyrLvZt+DYg==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -766,6 +772,8 @@ packages:
         optional: true
 
 snapshots:
+
+  '@fontsource-variable/archivo@5.3.1': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:

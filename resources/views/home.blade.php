@@ -1,28 +1,33 @@
 @extends("layout")
 
+@section("header")
+    <h1
+        class="text-[clamp(2.6rem,9vw,5.5rem)] leading-[0.9] font-extrabold uppercase font-stretch-[62%]"
+    >
+        WoSo <span class="text-accent">RSS</span> Relay
+    </h1>
+    <p class="mt-3.5 text-balance text-quiet">
+        News and video feeds for women’s footy, including custom feeds for many
+        sites that don’t have their own.
+    </p>
+@endsection
+
 @section("content")
-    @foreach ($sites as $category => $sites)
-        <x-card class="mx-2 my-8 md:mx-auto md:max-w-4xl">
-            <h2 class="mb-4 text-center text-2xl font-bold">
-                {{ \Relay\Sites\Category::from($category)->title() }}
-            </h2>
-            <div
-                class="grid grid-flow-row grid-cols-1 items-start gap-6 sm:grid-cols-2 md:grid-cols-4 md:gap-12"
+    @foreach ($sites as $category => $members)
+        <section class="mt-11">
+            <h2
+                class="flex items-baseline justify-between gap-3 border-b-2 border-ink pb-1.5 text-2xl font-bold tracking-wide uppercase font-stretch-[70%]"
             >
-                @foreach ($sites as $site)
+                {{ \Relay\Sites\Category::from($category)->title() }}
+                <span class="text-accent tabular-nums" aria-hidden="true">
+                    {{ $members->count() }}
+                </span>
+            </h2>
+            <ul class="grid grid-cols-1 gap-x-10 md:grid-cols-2">
+                @foreach ($members as $site)
                     <x-site :$site />
                 @endforeach
-            </div>
-        </x-card>
+            </ul>
+        </section>
     @endforeach
-
-    <div class="mx-2 mb-8 md:fixed md:right-4 md:bottom-4 md:mx-0 md:mb-0">
-        <a
-            href="{{ route("about") }}"
-            class="flex items-center justify-center rounded-sm bg-white p-2 text-center text-sm text-slate-800 shadow-lg hover:bg-slate-300 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-500"
-        >
-            <x-icons.info class="mr-2 h-4 w-4" />
-            About
-        </a>
-    </div>
 @endsection

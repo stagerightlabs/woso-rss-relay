@@ -75,7 +75,7 @@ final class Catalog
         /** @var Collection<string,Collection<array-key,Site>> */
         $grouped = self::all()->reject(fn(Site $site) => $site->hidden())->groupBy(fn($site) => $site->category()->value);
 
-        return $grouped->sort()->map(
+        return $grouped->sortBy(fn($sites, $category) => Category::from($category)->title())->map(
             fn($sites)
             /** @var Collection<array-key,Site> */
             => $sites->sort(fn($a, $b) => strnatcasecmp($a->title(), $b->title())),
