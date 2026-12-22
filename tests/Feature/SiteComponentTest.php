@@ -6,8 +6,8 @@ namespace Tests\Feature;
 
 use PHPUnit\Framework\Attributes\Test;
 use Relay\Sites\AngelCity;
-use Relay\Sites\DenverSummit;
 use Relay\Sites\GothamFC;
+use Tests\Doubles\QuietSite;
 use Tests\TestCase;
 
 class SiteComponentTest extends TestCase
@@ -15,7 +15,7 @@ class SiteComponentTest extends TestCase
     #[Test]
     public function it_notes_when_a_club_has_no_news_feed()
     {
-        $this->blade('<x-site :site="$site" />', ['site' => new DenverSummit()])
+        $this->blade('<x-site :site="$site" />', ['site' => new QuietSite()])
             ->assertSee('No news feed')
             ->assertDontSee('Relay RSS')
             ->assertSee('YouTube RSS');
