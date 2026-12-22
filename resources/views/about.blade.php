@@ -28,10 +28,6 @@
             Sites with existing feeds are listed in the directory as well; my
             hope is that this can be an ongoing resource for WoSo RSS content.
         </p>
-        <p class="mb-4">
-            Follow updates here:
-            <a href="{{ route("updates") }}">{{ route("updates") }}</a>
-        </p>
         <p class="mb-8">
             The WoSo RSS relay is a resource for fans built by a fan. Original
             copyrights remain with their owners.
