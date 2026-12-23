@@ -1,5 +1,11 @@
 # Changelog
 
+## v2026.12.22.2
+
+### Documentation
+
+- **changelog:** add earlier releases ([#83](https://github.com/stagerightlabs/woso-rss-relay/pull/83))
+
 ## v2026.12.22
 
 ### Features
@@ -11,6 +17,25 @@
 - **console:** add relay:articles ([#71](https://github.com/stagerightlabs/woso-rss-relay/pull/71))
 - **console:** add relay:status ([#70](https://github.com/stagerightlabs/woso-rss-relay/pull/70))
 - **console:** add relay:url ([#69](https://github.com/stagerightlabs/woso-rss-relay/pull/69))
+
+### Bug Fixes
+
+- **parsing:** add images to the NWSL, Courage and Gotham feeds ([#75](https://github.com/stagerightlabs/woso-rss-relay/pull/75))
+- **parsing:** repair the NWSL index and images ([#72](https://github.com/stagerightlabs/woso-rss-relay/pull/72))
+- **sites:** use the Montreal Roses YouTube channel ([#67](https://github.com/stagerightlabs/woso-rss-relay/pull/67))
+
+### Security
+
+- **deps:** update composer packages with security advisories ([#68](https://github.com/stagerightlabs/woso-rss-relay/pull/68))
+
+### Documentation
+
+- **about:** point feed requests to GitHub issues ([#77](https://github.com/stagerightlabs/woso-rss-relay/pull/77))
+
+## v2026.12.11
+
+### Features
+
 - **console:** check stale directives and Last-Modified in relay:routes ([#66](https://github.com/stagerightlabs/woso-rss-relay/pull/66))
 - add stale caching directives and Last-Modified to feeds ([#65](https://github.com/stagerightlabs/woso-rss-relay/pull/65))
 - **console:** purge feed URLs from Cloudflare after the gather ([#64](https://github.com/stagerightlabs/woso-rss-relay/pull/64))
@@ -23,18 +48,29 @@
 
 ### Bug Fixes
 
-- **parsing:** add images to the NWSL, Courage and Gotham feeds ([#75](https://github.com/stagerightlabs/woso-rss-relay/pull/75))
-- **parsing:** repair the NWSL index and images ([#72](https://github.com/stagerightlabs/woso-rss-relay/pull/72))
-- **sites:** use the Montreal Roses YouTube channel ([#67](https://github.com/stagerightlabs/woso-rss-relay/pull/67))
 - review and repair every relay feed source ([#62](https://github.com/stagerightlabs/woso-rss-relay/pull/62))
 - **parsing:** restore Thorns article titles and dates ([#57](https://github.com/stagerightlabs/woso-rss-relay/pull/57))
 - **config:** use JSON sessions and restrict cache unserialization ([#56](https://github.com/stagerightlabs/woso-rss-relay/pull/56))
 - **http:** drop CSP nonce so HTML ETags are stable ([#55](https://github.com/stagerightlabs/woso-rss-relay/pull/55))
 
-### Security
+## v2026.12.10
 
-- **deps:** update composer packages with security advisories ([#68](https://github.com/stagerightlabs/woso-rss-relay/pull/68))
+- Upgraded to Laravel 13, Tailwind 4 and Vite 8, and moved to pnpm
+- Public pages and feeds can be cached at the edge
+- Added Dependabot updates and tests on pull requests
+- Removed analytics
 
-### Documentation
+## v2026.01.07
 
-- **about:** point feed requests to GitHub issues ([#77](https://github.com/stagerightlabs/woso-rss-relay/pull/77))
+- Added US Soccer, Boston Legacy and Denver Summit
+
+## v2025.04.25
+
+- News feeds for Gotham FC, Orlando Pride, Kansas City Current, Houston Dash, Utah Royals and Portland Thorns
+- Added the Northern Super League and its six clubs
+- Upgraded to Laravel 12
+
+## v2025.01.21
+
+- Launch: a news feed for the NWSL, and links to club feeds, starting 5 January 2025
+- Home and About pages, and a feed announcing new additions
