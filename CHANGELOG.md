@@ -1,5 +1,11 @@
 # Changelog
 
+## v2026.12.22.2
+
+### Documentation
+
+- **changelog:** add earlier releases ([#83](https://github.com/stagerightlabs/woso-rss-relay/pull/83))
+
 ## v2026.12.22
 
 ### Features
