@@ -39,6 +39,7 @@ final class Catalog
         UsSoccer::class,
         BostonLegacy::class,
         DenverSummit::class,
+        AtlantaCity::class,
     ];
 
     /**
