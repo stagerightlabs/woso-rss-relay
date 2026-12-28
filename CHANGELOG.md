@@ -1,5 +1,13 @@
 # Changelog
 
+## v2026.12.28
+
+### Features
+
+- **sites:** add Columbus Flight ([#88](https://github.com/stagerightlabs/woso-rss-relay/pull/88))
+- **sites:** add Atlanta City FC ([#87](https://github.com/stagerightlabs/woso-rss-relay/pull/87))
+- **sites:** update the Orlando Pride logo ([#86](https://github.com/stagerightlabs/woso-rss-relay/pull/86))
+
 ## v2026.12.22.2
 
 ### Documentation
